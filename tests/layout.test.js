@@ -29,7 +29,7 @@ test('categorías desde subcarpetas con voces en la raíz', () => {
   const lib = buildLibrary(files);
   assert.deepEqual(
     categoriesOf(lib, 'voces').map((c) => `${c.label}:${c.count}`),
-    ['Todas:3', 'Sin categoría:1', 'Himnos:1', 'Navidad:1'],
+    ['Todas:3', 'Himnos:1', 'Navidad:1', 'Sin categoría:1'],
   );
   assert.deepEqual(lib.byId.bateria.get('castillo fuerte').categories, ['Himnos']);
 });
