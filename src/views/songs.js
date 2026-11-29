@@ -68,7 +68,16 @@ export function SongsView({ query }) {
         ),
       );
     }
-    requestAnimationFrame(() => chips.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    // Solo se desplaza la fila de categorías, nunca la página: con scrollIntoView
+    // la lista subía al volver de una canción y se perdía el sitio.
+    requestAnimationFrame(() => {
+      const on = chips.querySelector('.on');
+      if (!on) return;
+      const box = chips.getBoundingClientRect();
+      const r = on.getBoundingClientRect();
+      if (r.left < box.left) chips.scrollLeft -= box.left - r.left + 8;
+      else if (r.right > box.right) chips.scrollLeft += r.right - box.right + 8;
+    });
   }
 
   function render() {
