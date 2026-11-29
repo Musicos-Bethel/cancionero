@@ -70,7 +70,7 @@ La carpeta de cada instrumento se reconoce aunque se llame «Saxofón», «Sax a
 
 La app lee las canciones de SongBook tal como están, sin tocar los archivos:
 
-- `{c: Coro } {soh} 2x {eoh}`: el texto entre `{soh}` y `{eoh}` sale resaltado («2x»), también dentro de la letra.
+- `{c: Coro } {soh} 2x {eoh}`: el texto entre `{soh}` y `{eoh}` sale resaltado («2x») en una etiqueta roja, para que los cantantes la vean; también dentro de la letra.
 - `{c: Coro }` justo antes de `{soc}` se usa como nombre del coro: «Coro» sale una sola vez.
 - `{metronome: 136}` es el tempo y `{time: 6:58}` la duración (en SongBook, `{time}` con dos puntos no es el compás). `{musicpath}` se ignora.
 - Los acordes no separan la letra: solo se aparta una palabra cuando dos acordes chocarían, y una línea solo de acordes (Intro, Solo) sale en una fila.
@@ -81,7 +81,7 @@ No están fijas en el código: se generan a partir de los archivos.
 
 - **Etiquetas de SongBook:** `{tag: Himnos}`. Puede haber varias directivas `{tag}`, y una canción puede estar en varias categorías. También se entienden `{category}`, `{categories}`, `{keywords}`, `{x_tag}` y `{x_sbp_tags}`, con valores separados por comas o punto y coma.
 - **Subcarpetas**, como organiza SongBook las suyas: `Voces/Navidad/Noche de paz.cho`.
-- **«Todas» y «Sin categoría»** se añaden solas.
+- **«Todas» y «Sin categoría»** se añaden solas. Orden: «Todas», las categorías por orden alfabético, las de canciones que no se usan («No Usadas», «Sin usar»…) y al final «Sin categoría».
 - **Batería y metales:** heredan las categorías de su canción de voces, porque un PDF no puede llevar etiquetas.
 
 ### Emparejar voces, batería y metales
@@ -152,7 +152,7 @@ dispositivo hasta que se cierra la app.
 
 - **Nueva lista:** con la plantilla «Domingo» (próximo domingo a la hora configurada en Ajustes, por
   defecto las 11:00) o «Evento especial». Tiene nombre, fecha, hora y una nota.
-- **Canciones:** se añaden desde el cancionero con el buscador y las categorías. Se reordenan arrastrando
+- **Canciones:** se añaden desde el cancionero con el buscador, el selector «Voces | Batería» y las categorías de cada sección (una hoja de batería entra en la lista como su canción de voces si la tiene). Se reordenan arrastrando
   por el asa ⋮⋮. A cada una se le puede fijar el tono del evento y una nota. Se ve si tiene versión de
   batería y enlace para escuchar.
 - **Duplicar, editar y borrar** (con confirmación) desde la página de cada lista.
@@ -473,6 +473,8 @@ avisado al líder de banda; queda probar lo último en dispositivos reales (ver 
 | — | Secciones «Outro» y «Cierre» en los editores | Publicada (PR #21) |
 | 2c | Canciones y hojas de batería creadas en la app, a OneDrive | Publicada (PR #22, 26/11/2026) |
 | — | README y pasos para empezar una sesión nueva | Publicada (PR #23) |
+| — | «AA» del tamaño de letra centrado en su botón | Publicada (PR #25) |
+| — | «2x» en rojo; la lista vuelve a su sitio; «No usadas» al final; selector de listas por Voces/Batería y categorías | PR #26–#29 |
 
 ### Dispositivos antiguos
 
@@ -500,7 +502,7 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
 - Decidir si OneDrive pasa a ser el origen por defecto (ahora lo es la demostración).
 - Pendiente de decidir o confirmar con el líder: el PIN y quién lo tiene, la hora del culto del domingo
   (ahora 11:00), qué saxofón se usa (alto en Mi♭ o tenor en Si♭), el orden de las categorías (ahora
-  alfabético), si el icono de la app pasa a ser el logo y si se añade una licencia o nota de titularidad.
+  alfabético, con «No usadas» y «Sin categoría» al final), si el icono de la app pasa a ser el logo y si se añade una licencia o nota de titularidad.
 
 ## Migración a la organización de la iglesia (hecha el 23/11/2026)
 
