@@ -223,27 +223,19 @@ button.cap-value:disabled { cursor: default; }
 .chord-row .sp { width: 0; }
 .chord-row .sp.wide { width: 0.6em; }
 .chord-row .ch { padding: 0; }
-/* {soh}2x{eoh}: marcador de repeticiones. */
-.hl {
+/* {soh}2x{eoh}: marcador de repeticiones. Relleno rojo (no dorado) para que
+   los cantantes lo vean de un vistazo; en oscuro, rojo claro con texto oscuro. */
+.hl,
+.hl-text .ly {
   display: inline-block;
   font-size: 0.82em;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
-  padding: 0 0.45em;
+  padding: 0 0.5em;
   border-radius: 0.5em;
-  color: var(--gold-ink);
-  background: rgba(221, 166, 13, 0.16);
-  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  color: var(--on-repeat);
+  background: var(--repeat);
   vertical-align: 0.05em;
-}
-.hl-text .ly {
-  color: var(--gold-ink);
-  font-weight: 600;
-  font-size: 0.82em;
-  padding: 0 0.45em;
-  border-radius: 0.5em;
-  background: rgba(221, 166, 13, 0.16);
-  background: color-mix(in srgb, var(--gold) 18%, transparent);
 }
 .lyrics-only .ch,
 .lyrics-only .chord-row { display: none; }
