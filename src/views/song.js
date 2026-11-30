@@ -44,6 +44,14 @@ function songUrl(list, index, song, { ver, atEnd } = {}) {
  * letra en cápsulas de cristal y se ocultan al desplazar hacia abajo
  * (reaparecen al tocar o al subir).
  */
+/**
+ * ¿Partitura de batería o metales (PDF o imágenes) en una tablet? Ahí se ve
+ * cada página entera y a pantalla completa. En el móvil, como siempre.
+ */
+const FIT_SECTIONS = new Set(['bateria', 'saxofon', 'trompeta']);
+export const isTablet = () => Math.min(window.innerWidth, window.innerHeight) >= 600;
+const fitWholePage = (song) => FIT_SECTIONS.has(song.section) && song.kind !== 'chordpro' && isTablet();
+
 export function SongView({ section, id, query, backHref }) {
   const lib = state.library;
   const list = query.get('lista') ? lib.lists.find((l) => l.id === query.get('lista')) : null;
@@ -657,15 +665,20 @@ export function SongView({ section, id, query, backHref }) {
       pager?.destroy();
       stack?.destroy();
       pager = stack = null;
-      const paged = state.settings.pageMode !== 'scroll';
+      // Batería y metales en tablet: siempre página a página, cada página entera
+      // en la pantalla y a pantalla completa (el pedal pasa página en cada pulsación).
+      const fit = fitWholePage(song);
+      const paged = fit || state.settings.pageMode !== 'scroll';
+      if (fit && !isImmersive()) enterImmersive();
       screen.classList.toggle('paged-mode', paged);
       if (paged) {
         paper.replaceChildren();
         paper.hidden = true;
         pager = createPager(scroller, pages, {
-          zoom: prefs.zoom ?? 1,
+          fit,
+          zoom: fit ? 1 : prefs.zoom ?? 1,
           start: openAtEnd ? 'last' : 0,
-          onZoom: saveZoom,
+          onZoom: fit ? showZoom : saveZoom,
           edgeLabels: list ? edgeLabels : {},
           onEdge: (dir) => list && advance(dir),
         });
@@ -697,7 +710,7 @@ export function SongView({ section, id, query, backHref }) {
           zoomValue,
           h('button.cap-btn', { 'aria-label': 'Acercar', onclick: () => viewer().setZoom(viewer().zoom * 1.2) }, icon('plus', { size: 18 })),
         ),
-        modeBtn,
+        fit ? null : modeBtn,
       );
       goldBtn.hidden = paged;
     }
