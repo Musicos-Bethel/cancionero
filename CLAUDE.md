@@ -12,11 +12,16 @@ App publicada: https://musicos-bethel.github.io/cancionero/
 - Conectado desde el 23/11/2026 (registro en Microsoft Entra del líder de banda; Id. en `src/config.js`).
   Inicio de sesión con PKCE propio (`src/sources/onedrive-auth.js`), lectura con Microsoft Graph
   (`src/sources/onedrive.js`). La demostración sigue siendo el origen por defecto.
-- Permiso `Files.ReadWrite` (decidido por Nathanael el 23/11/2026, para eliminar canciones). Las listas
-  y el PIN se escriben en la carpeta de la app (`Aplicaciones/Cancionero Bethel/`). En la carpeta de
-  canciones la app solo escribe desde el modo líder: borrar con confirmación (`removeSong`) y guardar
-  canciones y hojas de los editores (`writeSong`, decidido por Nathanael el 26/11/2026: nuevas como `.pro`
-  sin sobrescribir; editadas con If-Match). No escribas ni borres nada más ahí sin que Nathanael lo pida.
+- Plan B (30/11/2026): cada músico entra con su propia cuenta de Microsoft y el líder comparte la carpeta
+  `Cancionero` (de la cuenta de la iglesia). La app la encuentra por `settings.sharedFolder` (enlace para
+  los músicos) o por `layout.root` en la propia OneDrive (`resolveRoot` en `src/sources/onedrive.js`).
+  Permisos: `Files.Read.All` para todos y `Files.ReadWrite.All` solo al entrar en modo líder. No uses
+  `sharedWithMe` de Graph (retirada).
+- Listas y PIN en `Cancionero Bethel/` dentro de la carpeta del cancionero (listas con extensión `.lista`,
+  para que SongBook no las vea). En el resto de la carpeta la app solo escribe desde el modo líder: borrar
+  con confirmación (`removeSong`) y guardar canciones y hojas de los editores (`writeSong`, decidido por
+  Nathanael el 26/11/2026: nuevas como `.pro` sin sobrescribir; editadas con If-Match). No escribas ni
+  borres nada más ahí sin que Nathanael lo pida.
 - Pruebas sin Microsoft: `tests/helpers/fake-drive.js` simula OneDrive (Graph y descargas).
 
 ## Reglas

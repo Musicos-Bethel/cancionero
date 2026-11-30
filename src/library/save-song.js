@@ -68,7 +68,7 @@ export async function saveToLibrary({ path, text, create = false, ifMatch, repla
 /** Texto para el usuario de un error al guardar en la biblioteca compartida. */
 export function libraryErrorText(e, what = 'la canción') {
   if (e?.name === 'OfflineError') return 'Sin conexión.';
-  if (e?.name === 'PermissionError') return 'La sesión de OneDrive no tiene permiso para escribir. Vuelve a entrar en Ajustes → OneDrive.';
+  if (e?.name === 'PermissionError') return 'OneDrive no deja guardar con esta cuenta. En Ajustes → OneDrive, toca «Permitir guardar»; si ya lo hiciste, pide al líder permiso de edición en la carpeta.';
   if (e?.name === 'ConflictError') {
     if (e.reason === 'exists') return `Ya hay un archivo con ese nombre en esa carpeta. Cambia el título o elige otra carpeta.`;
     if (e.reason === 'deleted') return `Alguien ha borrado ${what} de OneDrive mientras la editabas.`;

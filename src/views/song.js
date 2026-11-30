@@ -25,7 +25,7 @@ import { link, emptyState, prettyKey } from '../ui/components.js';
 import { isLeader } from '../leader/leader.js';
 import { canDeleteSong, deleteSong, listsUsing } from '../library/delete-song.js';
 import { ConflictError, OfflineError, PermissionError, LoginRequiredError } from '../sources/errors.js';
-import { reconnect } from '../sources/onedrive-auth.js';
+import { reconnect, grantWrite } from '../sources/onedrive-auth.js';
 
 const FONT_MIN = 0.7;
 const FONT_MAX = 2.4;
@@ -463,9 +463,9 @@ export function SongView({ section, id, query, backHref }) {
       if (e instanceof OfflineError) toast('Sin conexión: no se ha eliminado.');
       else if (e instanceof ConflictError) toast('Alguien ha cambiado esta canción en OneDrive. Actualiza la biblioteca y vuelve a intentarlo.', { timeout: 6000 });
       else if (e instanceof PermissionError || e instanceof LoginRequiredError) {
-        toast(e instanceof PermissionError ? 'Hay que volver a entrar en OneDrive para aceptar el permiso de borrar.' : 'La sesión de OneDrive ha caducado.', {
+        toast(e instanceof PermissionError ? 'OneDrive no deja borrar con esta cuenta: falta el permiso para guardar.' : 'La sesión de OneDrive ha caducado.', {
           timeout: 8000,
-          action: { label: 'Volver a entrar', run: () => reconnect() },
+          action: e instanceof PermissionError ? { label: 'Dar permiso', run: () => grantWrite() } : { label: 'Volver a entrar', run: () => reconnect() },
         });
       } else {
         console.error(e);

@@ -44,10 +44,18 @@ export class FolderNotFoundError extends Error {
   }
 }
 
-/** OneDrive no deja hacer algo porque la sesión se inició con permisos de una versión anterior. */
+/** OneDrive no deja escribir: la sesión solo tiene permiso de lectura, o la cuenta solo puede ver la carpeta compartida. */
 export class PermissionError extends Error {
-  constructor(message = 'Falta el permiso de OneDrive para hacer esto. Vuelve a entrar en OneDrive para aceptarlo.') {
+  constructor(message = 'Falta el permiso de OneDrive para guardar. En Ajustes → OneDrive, toca «Permitir guardar».') {
     super(message);
     this.name = 'PermissionError';
+  }
+}
+
+/** La carpeta compartida no se puede abrir con esta cuenta (no está compartida con ella o ya no existe). */
+export class SharedFolderError extends Error {
+  constructor(name = '') {
+    super(`No se puede abrir la carpeta compartida${name ? ` «${name}»` : ''} con esta cuenta de Microsoft. Pide al líder que la comparta con el correo con el que has entrado.`);
+    this.name = 'SharedFolderError';
   }
 }
