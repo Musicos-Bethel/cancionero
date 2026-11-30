@@ -546,7 +546,7 @@ está fusionado y publicado; no hay PR abiertos.
 | — | Arreglo: bucle al iniciar sesión (la sesión no se guardaba) | Publicada (PR #38, 30/11/2026) |
 | — | La lista de Canciones vuelve a su sitio también tras editar o recargar; tono de cada canción en la lista | Publicada (PR #40, 30/11/2026) |
 | — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | Publicada (PR #41, 30/11/2026) |
-| — | La lista de Canciones vuelve a su sitio también tras editar o recargar; tono de cada canción en la lista | En PR |
+| — | Aviso claro tras iniciar sesión sin carpeta: «Falta conectar la carpeta de la iglesia: toca «Pegar enlace»…»; guía PDF para los músicos | Publicada (PR #43, 30/11/2026) |
 
 ### Dispositivos antiguos
 
@@ -557,13 +557,11 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
 
 ### Pendiente
 
-- **Aclarar cómo se conecta un músico (siguiente tarea).** Al probarlo, Nathanael vio que el orden no queda
-  claro: primero hay que **iniciar sesión en OneDrive** con la cuenta propia y después **pegar el enlace**
-  que manda el líder (o abrirlo). Hay que indicarlo en la app (por ejemplo, en *Ajustes* y en el aviso de
-  «No se puede abrir la carpeta compartida»: pasos 1 y 2) y en las instrucciones que el líder manda a los
-  músicos. Preguntar a Nathanael cómo lo quiere antes de cambiarlo.
-- **Reparto del plan B:** el líder comparte `Cancionero` con el resto de correos («Puede ver»; «Puede
-  editar» solo quien prepare listas o canciones), manda el enlace con las instrucciones y, al final, cambia
+- **Cómo se conecta un músico: hecho (30/11).** Orden: instalar la app → iniciar sesión con la cuenta
+  propia → pegar el enlace del líder (*Ajustes → OneDrive → Pegar enlace*) → «Descargar todo» → revisar
+  carpetas. Está en la guía PDF para los músicos y, en la app, el aviso tras iniciar sesión lo indica (#43).
+- **Reparto del plan B (siguiente):** el líder comparte `Cancionero` con el resto de correos («Puede ver»; «Puede
+  editar» solo quien prepare listas o canciones), manda el enlace («Copiar enlace para los músicos») con la guía PDF y, al final, cambia
   la contraseña de la cuenta de la iglesia. Comprobar con alguien de «Puede ver» que no puede guardar, que
   en iPhone funciona «Pegar enlace» y que SongBook no muestra la carpeta `Cancionero Bethel` como canciones.
 - **Barra superior del iPad:** #32 está publicado, pero Nathanael dice que en el iPad real sigue viendo un
