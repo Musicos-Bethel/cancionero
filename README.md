@@ -32,7 +32,8 @@ líder de banda; ambos son propietarios de la organización.
 - **Categorías** en Canciones, con su número de canciones (ver más abajo).
 - **Tono de cada canción** a la derecha en la lista de Canciones, como en las listas de Inicio: el de `{key}` o, si falta (lo normal en SongBook), el del primer acorde; con `{capo}`, el que suena. Es el mismo que aparece al abrirla.
 - **La lista de Canciones no pierde el sitio** al volver de una canción, aunque entretanto se haya editado o la página se haya recargado (actualización, permiso de Microsoft del modo líder): la posición se guarda en `sessionStorage`.
-- **Escuchar:** cada canción puede tener su enlace (YouTube se abre en su app si está instalada), y cada lista tiene «Escuchar la lista» para preparar el ensayo.
+- **Escuchar:** cada canción puede tener su enlace, y cada lista tiene «Escuchar la lista» para preparar el ensayo. El enlace se abre siempre fuera de la app (Safari en iPhone/iPad, Chrome en Android, o la app de YouTube si el sistema la elige), nunca dentro: así la app no pierde la canción abierta.
+- **Vuelve donde estabas:** si el sistema cierra la app mientras se escucha un enlace o se usa otra app, al abrirla antes de 30 minutos vuelve a la canción o lista abierta, y «atrás» lleva a la lista de la que se venía (`src/features/resume.js`). Pasado ese tiempo empieza en Inicio.
 - **La pantalla no se apaga** mientras hay una canción abierta.
 - **Copia de seguridad** de los ajustes personales y de los archivos importados.
 - **Modo líder con PIN** para crear, editar, duplicar y borrar las listas desde el móvil (ver más abajo).
@@ -538,6 +539,8 @@ GitHub Pages. En cada PR el mismo flujo solo prueba y compila (comprobación `bu
 | — | Icono con la firma de Bach; selector de canciones de las listas por categorías; versión con fecha, hora y commit en Ajustes | Publicada (PR #34, #35, #37, 30/11/2026) |
 | Plan B | Cada músico con su cuenta; carpeta compartida; listas y PIN en `Cancionero Bethel/`; permisos de lectura y, para el líder, de escritura | Publicada (PR #36, 30/11/2026) |
 | — | Arreglo: bucle al iniciar sesión (la sesión no se guardaba) | Publicada (PR #38, 30/11/2026) |
+| — | La lista de Canciones vuelve a su sitio también tras editar o recargar; tono de cada canción en la lista | Publicada (PR #40, 30/11/2026) |
+| — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | En PR |
 | — | La lista de Canciones vuelve a su sitio también tras editar o recargar; tono de cada canción en la lista | En PR |
 
 ### Dispositivos antiguos
