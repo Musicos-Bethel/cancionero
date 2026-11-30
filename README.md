@@ -393,7 +393,15 @@ Estilo iOS sobrio, con «liquid glass»:
   navegador no admite `backdrop-filter` o en dispositivos lentos (`deviceMemory ≤ 4`, o `≤ 4` núcleos
   fuera de Apple). Se puede forzar en *Ajustes → Efecto cristal*.
 - **Movimiento reducido:** se respeta `prefers-reduced-motion`.
-- **Objetivos táctiles** de 44 px como mínimo.
+- **Objetivos táctiles** de 44 × 44 px como mínimo en todos los botones, también en tablet. Los que se ven
+  más pequeños amplían su zona táctil con un borde invisible (`::after` al final de `base.css`), sin pisar
+  nunca al botón de al lado: los sueltos crecen hacia todos los lados; los que van en fila, solo hacia arriba
+  y abajo; las sugerencias en varias filas, hasta la mitad del hueco; «Quitar instrumento» del editor de
+  batería no crece. Además, `touch-action: manipulation` evita que dos toques rápidos se tomen como doble
+  toque para ampliar (pasaba en el iPad).
+- **Barra superior:** transparente arriba del todo; al desplazar, opaca y con una línea fina (sin cristal).
+  Nada decorativo pasa por detrás de la hora y la batería del sistema: el resplandor dorado de Inicio empieza
+  debajo de la barra.
 
 ## Logo
 
@@ -461,12 +469,16 @@ GitHub Pages. En cada PR el mismo flujo solo prueba y compila (comprobación `bu
 
 ## Estado y hoja de ruta
 
-**Situación (26/11/2026, noche):** la app está publicada en https://musicos-bethel.github.io/cancionero/
+**Situación (30/11/2026):** la app está publicada en https://musicos-bethel.github.io/cancionero/
 (versión 1.0.0 del 26/11/2026, se ve al final de *Ajustes*) y conectada a la biblioteca real de OneDrive
 (carpeta `Cancionero`, cuenta compartida del equipo). `main` está protegida. Todo lo hecho está fusionado y
-publicado; no hay PR abiertos. Lo último (26/11): partituras PDF en iPads con iOS 16 (PR #20), secciones
-«Outro» y «Cierre» (PR #21) y crear y guardar canciones en OneDrive desde los editores (PR #22). Ya se ha
-avisado al líder de banda; queda probar lo último en dispositivos reales (ver «Pendiente»).
+publicado. Lo último (30/11): «2x» en rojo, la lista vuelve a su sitio, «No usadas» al final y selector de
+listas por Voces/Batería (PR #26–#29); batería y metales a página entera en tablet con el pedal pasando
+página (PR #30); misma zona táctil en todos los botones (PR #31) y barra superior sin difuminado (PR #32).
+
+**Antes de repartir la app a la banda** (previsto la semana del 30/11) quedan dos decisiones del líder:
+el acceso a OneDrive (cuenta compartida o cuentas personales; hay un manual en PDF con la comparación y la
+recomendación de cuentas personales) y el icono de la app (hay un PDF con siete propuestas). Ver «Pendiente».
 
 ### Al empezar una sesión nueva
 
@@ -513,9 +525,9 @@ avisado al líder de banda; queda probar lo último en dispositivos reales (ver 
 | — | README y pasos para empezar una sesión nueva | Publicada (PR #23) |
 | — | «AA» del tamaño de letra centrado en su botón | Publicada (PR #25) |
 | — | «2x» en rojo; la lista vuelve a su sitio; «No usadas» al final; selector de listas por Voces/Batería y categorías | Publicada (PR #26–#29, 30/11/2026) |
-| — | Batería y metales en tablet: página entera, pantalla completa, pedal = página | PR #30 |
-| — | Misma zona táctil (44 px) en todos los botones; barra superior opaca | PR #31, #32 |
-| — | Icono con la firma de Bach; selector de canciones de las listas por categorías | PR #34, #35 |
+| — | Batería y metales en tablet: página entera, pantalla completa, pedal = página | Publicada (PR #30, 30/11/2026) |
+| — | Misma zona táctil (44 px) en todos los botones; barra superior sin difuminado | Publicada (PR #31, #32, 30/11/2026) |
+| — | Icono con la firma de Bach; selector de canciones de las listas por categorías; versión con fecha, hora y commit en Ajustes | Publicada (PR #34, #35, #37, 30/11/2026) |
 | Plan B | Cada músico con su cuenta; carpeta compartida; listas y PIN en `Cancionero Bethel/`; permisos de lectura y, para el líder, de escritura | PR #36 |
 
 ### Dispositivos antiguos
@@ -527,14 +539,19 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
 
 ### Pendiente
 
-- **Cambios nuevos:** Nathanael y el líder de banda tienen más; los traerán a la próxima sesión.
 - **Plan B (antes del reparto a los músicos):** el líder añade `Files.Read.All` y `Files.ReadWrite.All` en
-  Microsoft Entra (*Permisos de API*), comparte `Cancionero` primero con Nathanael y se prueba con dos
-  cuentas reales: el músico conecta con el enlace (Android y iPhone, también pegándolo), ve canciones y
-  listas, no puede guardar con «Puede ver»; el líder entra en modo líder, da el permiso de escritura, se
-  copian las listas y el PIN antiguos, crea una lista y SongBook no muestra la carpeta `Cancionero Bethel`
-  como canciones. Después: compartir con todos, mandar el enlace y cambiar la contraseña de la cuenta de la
-  iglesia.
+  Microsoft Entra (*Permisos de API*); después se fusiona #36, comparte `Cancionero` primero con Nathanael y
+  se prueba con dos cuentas reales: el músico conecta con el enlace (Android y iPhone, también pegándolo),
+  ve canciones y listas, no puede guardar con «Puede ver»; el líder entra en modo líder, da el permiso de
+  escritura, se copian las listas y el PIN antiguos, crea una lista y SongBook no muestra la carpeta
+  `Cancionero Bethel` como canciones. Después: compartir con todos, mandar el enlace y cambiar la
+  contraseña de la cuenta de la iglesia.
+- **Barra superior del iPad:** #32 está publicado, pero Nathanael dice que en el iPad real sigue viendo un
+  difuminado arriba; falta una captura para saber en qué pantalla (en la canción abierta hay un degradado
+  arriba, `.fade-top`, que #32 no tocó).
+- **Probar lo publicado el 30/11:** en el iPad del batería, página entera y pedal (PR #30), botones (PR #31);
+  en móviles, el rojo del «2x», volver a la lista tras editar, el selector de canciones por categorías al
+  editar listas y el icono nuevo (en iPhone/iPad hay que quitar la app y volver a añadirla).
 - **Probar lo publicado el 26/11 en real:**
   - Partituras PDF en el iPad con iOS 16.7.16 (y comprobar que no tiene instalada la app de la dirección
     antigua).
@@ -551,7 +568,7 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
 - Decidir si OneDrive pasa a ser el origen por defecto (ahora lo es la demostración).
 - Pendiente de decidir o confirmar con el líder: el PIN y quién lo tiene, la hora del culto del domingo
   (ahora 11:00), qué saxofón se usa (alto en Mi♭ o tenor en Si♭), el orden de las categorías (ahora
-  alfabético, con «No usadas» y «Sin categoría» al final), si el icono de la app pasa a ser el logo y si se añade una licencia o nota de titularidad.
+  alfabético, con «No usadas» y «Sin categoría» al final) y si se añade una licencia o nota de titularidad.
 
 ## Migración a la organización de la iglesia (hecha el 23/11/2026)
 

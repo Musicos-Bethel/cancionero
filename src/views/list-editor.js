@@ -6,7 +6,7 @@ import { openSheet, confirmDialog } from '../ui/dialog.js';
 import { makeSortable } from '../ui/reorder.js';
 import { state, emitChange } from '../state.js';
 import * as db from '../db.js';
-import { findSong, drumVersion, vocesVersion, searchSongs, categoriesOf, ALL } from '../library/library.js';
+import { findSong, drumVersion, vocesVersion, searchSongs, categoriesOf, inCategory, ALL } from '../library/library.js';
 import { parseKey } from '../music/chords.js';
 import { keyName } from '../music/transpose.js';
 import { link, displayKey, emptyState } from '../ui/components.js';
@@ -419,44 +419,79 @@ export function ListEditorView({ mode, id, query }) {
       addBtn.textContent = chosen.length ? `Añadir ${chosen.length}` : 'Añadir';
       addBtn.disabled = !chosen.length;
     };
-    function paint() {
-      clear(results);
-      const found = searchSongs(lib, section, search.value, pickerState.cat[section]);
-      if (!found.length) results.append(h('p.muted.center', 'Sin resultados.'));
-      for (const song of found.slice(0, 300)) {
-        const t = target(song);
-        const already = inList.has(t.key);
-        const idx = chosen.findIndex((x) => x.key === t.key);
-        results.append(
+    const pickRow = (song) => {
+      const t = target(song);
+      const already = inList.has(t.key);
+      const idx = chosen.findIndex((x) => x.key === t.key);
+      return h(
+        'button.pick-row',
+        {
+          class: idx >= 0 ? 'on' : already ? 'already' : '',
+          'aria-pressed': String(idx >= 0),
+          onclick: () => {
+            const j = chosen.findIndex((x) => x.key === t.key);
+            if (j >= 0) chosen.splice(j, 1);
+            else chosen.push(t);
+            paint();
+            paintBtn();
+          },
+        },
+        h('span.pick-check', idx >= 0 ? h('span', String(idx + 1)) : already ? icon('check', { size: 16 }) : null),
+        h(
+          'span.row-main',
+          h('span.row-title', song.title),
           h(
-            'button.pick-row',
-            {
-              class: idx >= 0 ? 'on' : already ? 'already' : '',
-              'aria-pressed': String(idx >= 0),
-              onclick: () => {
-                const j = chosen.findIndex((x) => x.key === t.key);
-                if (j >= 0) chosen.splice(j, 1);
-                else chosen.push(t);
-                paint();
-                paintBtn();
-              },
-            },
-            h('span.pick-check', idx >= 0 ? h('span', String(idx + 1)) : already ? icon('check', { size: 16 }) : null),
-            h(
-              'span.row-main',
-              h('span.row-title', song.title),
-              h(
-                'span.row-sub',
-                already ? h('span.accent', 'Ya está en la lista') : null,
-                song.artist ? h('span', song.artist) : null,
-                section === 'bateria' && t === song ? h('span', 'Solo batería') : null,
-              ),
-              badges(t),
-            ),
-            t.songKey ? h('span.key-text', displayKey(t.songKey)) : null,
+            'span.row-sub',
+            already ? h('span.accent', 'Ya está en la lista') : null,
+            song.artist ? h('span', song.artist) : null,
+            section === 'bateria' && t === song ? h('span', 'Solo batería') : null,
           ),
-        );
+          badges(t),
+        ),
+        t.songKey ? h('span.key-text', displayKey(t.songKey)) : null,
+      );
+    };
+    function paint() {
+      const top = results.scrollTop;
+      clear(results);
+      const cat = pickerState.cat[section];
+      const found = searchSongs(lib, section, search.value, cat);
+      if (!found.length) results.append(h('p.muted.center', 'Sin resultados.'));
+      if (cat !== ALL) {
+        for (const song of found.slice(0, 300)) results.append(pickRow(song));
+      } else {
+        // «Todas»: agrupadas por categoría, como las carpetas del cancionero
+        // (Alabanzas, Himnos, Navidad…). Cada canción sale en su primera categoría.
+        const left = new Set(found);
+        let shown = 0;
+        for (const c of categoriesOf(lib, section)) {
+          if (c.id === ALL || shown >= 300) continue;
+          const group = found.filter((song) => left.has(song) && inCategory(song, c.id));
+          if (!group.length) continue;
+          group.forEach((song) => left.delete(song));
+          results.append(
+            h(
+              'button.pick-group',
+              {
+                type: 'button',
+                title: `Ver solo «${c.label}»`,
+                onclick: () => {
+                  pickerState.cat[section] = c.id;
+                  paintChips();
+                  paint();
+                  results.scrollTop = 0;
+                },
+              },
+              h('span', c.label),
+              h('span.cat-count', String(group.length)),
+              icon('next', { size: 14 }),
+            ),
+          );
+          for (const song of group.slice(0, 300 - shown)) results.append(pickRow(song));
+          shown += group.length;
+        }
       }
+      results.scrollTop = top;
     }
     paintSeg();
     paintChips();

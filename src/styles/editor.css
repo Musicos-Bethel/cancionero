@@ -181,7 +181,12 @@ body.editor-mode main { padding-bottom: calc(var(--tabbar-bottom) + 90px); }
 .sheet.picker .sheet-body { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .picker-sections { display: flex; width: 100%; max-width: 420px; margin: 8px 0 10px; flex: none; }
 .picker-sections button { flex: 1; min-width: 0; }
-.cat-chips.in-sheet { margin: 6px -18px 4px; padding: 6px 18px; }
+.cat-chips.in-sheet { margin: 6px -18px 4px; padding: 6px 18px; flex: none; }
+.sheet.picker .search { flex: none; }
+/* Cabecera de categoría en «Todas» (Alabanzas, Himnos…): fija al desplazar; al tocarla filtra. */
+.pick-group { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 14px; border: 0; border-bottom: 0.5px solid var(--sep); background: var(--bg); color: var(--text); font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation; }
+.pick-group .cat-count { font-weight: 400; }
+.pick-group .icon { margin-left: auto; color: var(--text-2); }
 .picker-results { overflow: auto; flex: 1; min-height: 200px; background: var(--card); border-radius: 16px; }
 .pick-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; min-height: 56px; border: 0; border-bottom: 0.5px solid var(--sep); background: none; text-align: left; cursor: pointer; }
 .pick-row:last-child { border-bottom: 0; }
