@@ -172,11 +172,9 @@ input, select, textarea { font: inherit; font-size: 17px; color: inherit; }
   transition: background 0.2s, border-color 0.2s;
 }
 body.scrolled .appbar { background: var(--bg); border-bottom-color: var(--sep); }
-.glass body.scrolled .appbar {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
-  backdrop-filter: blur(22px) saturate(190%);
-}
+/* Sin cristal: la barra llega por detrás de la hora y la batería del sistema, y
+   con el contenido borroso debajo se veía sucia (sobre todo en el iPad). Opaca,
+   del color del fondo, con la línea fina debajo. */
 .appbar-inner {
   position: relative;
   display: flex;
