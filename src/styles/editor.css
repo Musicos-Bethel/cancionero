@@ -179,6 +179,8 @@ body.editor-mode main { padding-bottom: calc(var(--tabbar-bottom) + 90px); }
 /* Selector de canciones */
 .sheet.picker { display: flex; flex-direction: column; }
 .sheet.picker .sheet-body { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.picker-sections { display: flex; width: 100%; max-width: 420px; margin: 8px 0 10px; flex: none; }
+.picker-sections button { flex: 1; min-width: 0; }
 .cat-chips.in-sheet { margin: 10px -18px 6px; padding: 2px 18px 4px; }
 .picker-results { overflow: auto; flex: 1; min-height: 200px; background: var(--card); border-radius: 16px; }
 .pick-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; min-height: 56px; border: 0; border-bottom: 0.5px solid var(--sep); background: none; text-align: left; cursor: pointer; }

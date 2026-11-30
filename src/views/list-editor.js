@@ -6,7 +6,7 @@ import { openSheet, confirmDialog } from '../ui/dialog.js';
 import { makeSortable } from '../ui/reorder.js';
 import { state, emitChange } from '../state.js';
 import * as db from '../db.js';
-import { findSong, drumVersion, searchSongs, categoriesOf, ALL } from '../library/library.js';
+import { findSong, drumVersion, vocesVersion, searchSongs, categoriesOf, ALL } from '../library/library.js';
 import { parseKey } from '../music/chords.js';
 import { keyName } from '../music/transpose.js';
 import { link, displayKey, emptyState } from '../ui/components.js';
@@ -344,21 +344,74 @@ export function ListEditorView({ mode, id, query }) {
   }
 
   // ---------- Hoja: añadir canciones del cancionero
+  // Sección y categoría elegidas en el selector (se recuerdan mientras se edita).
+  const pickerState = { section: 'voces', cat: { voces: ALL, bateria: ALL } };
   function pickerSheet() {
-    const cats = categoriesOf(lib, 'voces');
-    let cat = ALL;
+    const PICK_SECTIONS = [
+      ['voces', 'Voces'],
+      ['bateria', 'Batería'],
+    ];
+    let section = pickerState.section;
     const chosen = [];
+    // Lo que entra en la lista es la canción de voces; una hoja de batería sin
+    // voces entra con su propio nombre.
+    const target = (song) => (song.section === 'bateria' ? vocesVersion(lib, song) ?? song : song);
     const inList = new Set(draft.items.map((x) => songOf(x)?.key).filter(Boolean));
     const search = h('input', { type: 'search', placeholder: 'Buscar por título o artista', 'aria-label': 'Buscar canción', autocomplete: 'off', oninput: () => paint() });
-    const chips = h('div.cat-chips.in-sheet');
+    const seg = h('div.segmented.picker-sections', { role: 'tablist', 'aria-label': 'Sección' });
+    const chips = h('div.cat-chips.in-sheet', { role: 'tablist', 'aria-label': 'Categorías' });
     const results = h('div.picker-results');
     const addBtn = h('button.btn.primary', { onclick: () => s.close(true) });
+    const paintSeg = () => {
+      clear(seg);
+      for (const [id, text] of PICK_SECTIONS) {
+        const on = id === section;
+        seg.append(
+          h(
+            'button',
+            {
+              type: 'button',
+              role: 'tab',
+              'aria-selected': String(on),
+              class: on ? 'on' : '',
+              onclick: () => {
+                if (on) return;
+                section = pickerState.section = id;
+                paintSeg();
+                paintChips();
+                paint();
+                results.scrollTop = 0;
+              },
+            },
+            h('span', text),
+          ),
+        );
+      }
+    };
     const paintChips = () => {
       clear(chips);
+      const cats = categoriesOf(lib, section);
+      if (!cats.some((c) => c.id === pickerState.cat[section])) pickerState.cat[section] = ALL;
       for (const c of cats) {
         if (c.id !== ALL && !c.count) continue;
+        const on = c.id === pickerState.cat[section];
         chips.append(
-          h('button.cat-chip', { class: c.id === cat ? 'on' : '', onclick: () => ((cat = c.id), paintChips(), paint()) }, h('span', c.label), h('span.cat-count', String(c.count))),
+          h(
+            'button.cat-chip',
+            {
+              role: 'tab',
+              'aria-selected': String(on),
+              class: on ? 'on' : '',
+              onclick: () => {
+                pickerState.cat[section] = c.id;
+                paintChips();
+                paint();
+                results.scrollTop = 0;
+              },
+            },
+            h('span', c.label),
+            h('span.cat-count', String(c.count)),
+          ),
         );
       }
     };
@@ -368,11 +421,12 @@ export function ListEditorView({ mode, id, query }) {
     };
     function paint() {
       clear(results);
-      const found = searchSongs(lib, 'voces', search.value, cat);
+      const found = searchSongs(lib, section, search.value, pickerState.cat[section]);
       if (!found.length) results.append(h('p.muted.center', 'Sin resultados.'));
       for (const song of found.slice(0, 300)) {
-        const already = inList.has(song.key);
-        const idx = chosen.findIndex((x) => x.key === song.key);
+        const t = target(song);
+        const already = inList.has(t.key);
+        const idx = chosen.findIndex((x) => x.key === t.key);
         results.append(
           h(
             'button.pick-row',
@@ -380,20 +434,31 @@ export function ListEditorView({ mode, id, query }) {
               class: idx >= 0 ? 'on' : already ? 'already' : '',
               'aria-pressed': String(idx >= 0),
               onclick: () => {
-                const j = chosen.findIndex((x) => x.key === song.key);
+                const j = chosen.findIndex((x) => x.key === t.key);
                 if (j >= 0) chosen.splice(j, 1);
-                else chosen.push(song);
+                else chosen.push(t);
                 paint();
                 paintBtn();
               },
             },
             h('span.pick-check', idx >= 0 ? h('span', String(idx + 1)) : already ? icon('check', { size: 16 }) : null),
-            h('span.row-main', h('span.row-title', song.title), h('span.row-sub', already ? h('span.accent', 'Ya está en la lista') : null, song.artist ? h('span', song.artist) : null), badges(song)),
-            song.songKey ? h('span.key-text', displayKey(song.songKey)) : null,
+            h(
+              'span.row-main',
+              h('span.row-title', song.title),
+              h(
+                'span.row-sub',
+                already ? h('span.accent', 'Ya está en la lista') : null,
+                song.artist ? h('span', song.artist) : null,
+                section === 'bateria' && t === song ? h('span', 'Solo batería') : null,
+              ),
+              badges(t),
+            ),
+            t.songKey ? h('span.key-text', displayKey(t.songKey)) : null,
           ),
         );
       }
     }
+    paintSeg();
     paintChips();
     paint();
     paintBtn();
@@ -401,7 +466,7 @@ export function ListEditorView({ mode, id, query }) {
       title: 'Añadir canciones',
       subtitle: 'Toca para elegir; se añaden en el orden en que las marcas.',
       wide: true,
-      body: [h('label.search', icon('search', { size: 20 }), search), chips, results],
+      body: [seg, h('label.search', icon('search', { size: 20 }), search), chips, results],
       footer: [addBtn],
       onClose: (add) => {
         if (!add || !chosen.length) return;
