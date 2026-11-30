@@ -37,7 +37,11 @@ export class LoginRequiredError extends Error {
 /** La carpeta del cancionero no existe en OneDrive. `folders`: carpetas que sí hay. */
 export class FolderNotFoundError extends Error {
   constructor(folder, folders = []) {
-    super(`No se encuentra la carpeta «${folder}» en OneDrive. Elige la carpeta del cancionero en Ajustes.`);
+    // Lo normal para un músico justo después de iniciar sesión: la carpeta es
+    // de la iglesia y aún no ha pegado el enlace del líder.
+    super(
+      `Falta conectar la carpeta de la iglesia: toca «Pegar enlace» (aquí, en OneDrive) y pega el enlace que te ha mandado el líder. En tu propia OneDrive no hay ninguna carpeta «${folder}».`,
+    );
     this.name = 'FolderNotFoundError';
     this.folder = folder;
     this.folders = folders;
