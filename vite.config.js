@@ -53,7 +53,11 @@ function demoManifest() {
 export default defineConfig({
   base: BASE,
   define: {
-    __APP_VERSION__: JSON.stringify(`${pkg.version} (${new Date().toISOString().slice(0, 10)})`),
+    // Versión, fecha y hora de la compilación (hora de Madrid) y el commit publicado: así se
+    // puede comprobar en Ajustes qué versión tiene cada móvil.
+    __APP_VERSION__: JSON.stringify(
+      `${pkg.version} (${new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).slice(0, 16)}${process.env.GITHUB_SHA ? ` · ${process.env.GITHUB_SHA.slice(0, 7)}` : ''})`,
+    ),
   },
   // pdf.js abre su worker como módulo ({ type: 'module' }).
   worker: { format: 'es' },
