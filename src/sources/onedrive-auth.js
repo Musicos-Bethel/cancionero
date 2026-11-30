@@ -179,11 +179,17 @@ async function fetchAccount(token) {
 
 // Última sesión leída o guardada, para consultarla sin esperar (p. ej. al pedir el PIN en el mismo toque).
 let cached = null;
+// Dónde se guarda la sesión (IndexedDB; las pruebas lo sustituyen).
+let store = { get: (k) => db.kvGet(k, null), set: (k, v) => db.kvSet(k, v), del: (k) => db.kvDelete(k) };
+export const _setStoreForTests = (s) => {
+  store = s;
+  cached = null;
+};
 export const cachedSession = () => cached;
-export const getSession = async () => (cached = await db.kvGet(TOKENS_KEY, null));
+export const getSession = async () => (cached = await store.get(TOKENS_KEY));
 const saveSession = async (s) => {
   cached = s;
-  await saveSession(s);
+  await store.set(TOKENS_KEY, s);
 };
 
 /** ¿Hay una sesión que todavía se puede usar o renovar? */
@@ -222,7 +228,7 @@ export async function getAccessToken({ force = false } = {}) {
 /** Cierra la sesión en este dispositivo (lo descargado se queda). */
 export async function signOut() {
   cached = null;
-  await db.kvDelete(TOKENS_KEY);
+  await store.del(TOKENS_KEY);
 }
 
 /** Cuenta con la que se inició sesión la última vez (para proponerla al volver a entrar). */

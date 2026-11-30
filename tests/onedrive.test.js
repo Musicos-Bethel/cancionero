@@ -235,3 +235,22 @@ test('crear y guardar canciones en la carpeta del cancionero (editores)', async 
   assert.equal(sinPermiso.canWriteSongs, false);
   await assert.rejects(sinPermiso.writeSong('Himnos/b.pro', 'x'), /no puede escribir/);
 });
+
+test('la sesión se guarda al renovar el token (sin bucle de inicio de sesión)', async () => {
+  const auth = await import('../src/sources/onedrive-auth.js');
+  const mem = new Map([['onedrive-sesion', { accessToken: 'viejo', refreshToken: 'R', expiresAt: 0, startedAt: 1, account: { user: 'a@b.c' }, write: false }]]);
+  auth._setStoreForTests({ get: async (k) => mem.get(k) ?? null, set: async (k, v) => void mem.set(k, v), del: async (k) => void mem.delete(k) });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ access_token: 'nuevo', refresh_token: 'R2', expires_in: 3600, scope: 'Files.Read.All User.Read' }) });
+  try {
+    assert.equal(await auth.getAccessToken(), 'nuevo');
+    assert.equal(mem.get('onedrive-sesion').accessToken, 'nuevo');
+    assert.equal(mem.get('onedrive-sesion').refreshToken, 'R2');
+    assert.equal(await auth.getAccessToken(), 'nuevo'); // ya no pide otro
+    assert.ok(await auth.sessionInfo());
+    await auth.signOut();
+    assert.equal(mem.has('onedrive-sesion'), false);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
