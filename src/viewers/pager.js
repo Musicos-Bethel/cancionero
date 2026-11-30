@@ -8,10 +8,12 @@ import { h } from '../ui/dom.js';
  *    durante el resto de ese gesto, no se cambia de página
  *  - con zoom, la página se puede mover; solo cambia de página cuando el
  *    borde de la página ya está a la vista
+ *  - fit: true (batería y metales en tablet) → cada página cabe entera en la
+ *    pantalla y el pedal pasa de página en cada pulsación, sin bajar antes
  *
  * pages: [{ aspect, draw(el, cssWidth), release?(el) }] (ver pdf-view / image-view)
  */
-export function createPager(viewport, pages, { zoom = 1, start = 0, onZoom, onChange, onEdge, edgeLabels = {} } = {}) {
+export function createPager(viewport, pages, { zoom = 1, start = 0, fit = false, onZoom, onChange, onEdge, edgeLabels = {} } = {}) {
   const n = pages.length;
   const track = h('div.pager-track');
   const slides = pages.map((p, i) => {
@@ -22,7 +24,7 @@ export function createPager(viewport, pages, { zoom = 1, start = 0, onZoom, onCh
   });
   const indicator = h('div.pager-indicator', { 'aria-live': 'polite' });
   const hint = h('div.swipe-hint', { 'aria-hidden': 'true' });
-  const root = h('div.pager', track, indicator, hint);
+  const root = h(fit ? 'div.pager.fit' : 'div.pager', track, indicator, hint);
   viewport.classList.add('paged');
   viewport.append(root);
 
@@ -30,7 +32,22 @@ export function createPager(viewport, pages, { zoom = 1, start = 0, onZoom, onCh
   let z = zoom;
   const W = () => viewport.clientWidth;
   const pad = () => (W() > 700 ? 16 : 6);
-  const pageWidth = () => Math.max(160, (W() - 2 * pad()) * z);
+  // Hueco libre dentro de una diapositiva (sin los márgenes de .pager-inner).
+  function room() {
+    const inner = slides[0].slide.firstChild;
+    const cs = getComputedStyle(inner);
+    const px = (v) => parseFloat(v) || 0;
+    return {
+      w: W() - px(cs.paddingLeft) - px(cs.paddingRight),
+      h: viewport.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom),
+    };
+  }
+  // Ancho de la página: todo el ancho, o (fit) lo que quepa entero en la pantalla.
+  function pageWidth(s) {
+    if (!fit) return Math.max(160, (W() - 2 * pad()) * z);
+    const r = room();
+    return Math.max(160, Math.min(r.w, r.h / (s.aspect || 1.414)) * z);
+  }
 
   function setTransform(dx = 0, animate = false) {
     track.style.transition = animate ? 'transform 0.28s cubic-bezier(.2,.8,.2,1)' : 'none';
@@ -38,8 +55,8 @@ export function createPager(viewport, pages, { zoom = 1, start = 0, onZoom, onCh
   }
 
   function draw() {
-    const w = pageWidth();
     slides.forEach((s, i) => {
+      const w = pageWidth(s);
       s.page.style.width = w + 'px';
       const near = Math.abs(i - index) <= 1;
       if (near && Math.abs(s.drawnWidth - w) > 1) {
@@ -206,9 +223,12 @@ export function createPager(viewport, pages, { zoom = 1, start = 0, onZoom, onCh
       return n;
     },
     setZoom,
-    /** Pedal hacia delante: baja dentro de la página, luego página siguiente. false = no hay más. */
+    /**
+     * Pedal hacia delante: baja dentro de la página, luego página siguiente
+     * (con fit, directamente la página siguiente). false = no hay más.
+     */
     forward() {
-      if (canScrollDown()) {
+      if (!fit && canScrollDown()) {
         cur().scrollBy({ top: cur().clientHeight * 0.8, behavior: 'smooth' });
         return true;
       }
@@ -219,12 +239,12 @@ export function createPager(viewport, pages, { zoom = 1, start = 0, onZoom, onCh
       return false;
     },
     back() {
-      if (canScrollUp()) {
+      if (!fit && canScrollUp()) {
         cur().scrollBy({ top: -cur().clientHeight * 0.8, behavior: 'smooth' });
         return true;
       }
       if (index > 0) {
-        go(index - 1, { toBottom: true });
+        go(index - 1, { toBottom: !fit });
         return true;
       }
       return false;

@@ -317,6 +317,8 @@ button.cap-value:disabled { cursor: default; }
 .pager-inner { min-width: 100%; width: max-content; display: flex; justify-content: center; padding: var(--top-space) 6px calc(var(--safe-bottom) + 150px); }
 @media (min-width: 700px) { .pager-inner { padding-left: 16px; padding-right: 16px; } }
 .pager .page { margin: 0; flex: none; transform-origin: 0 0; }
+/* Página entera (batería y metales en tablet): centrada y con poco margen. */
+.pager.fit .pager-inner { min-height: 100%; align-items: center; padding: calc(var(--safe-top) + 8px) 12px calc(var(--safe-bottom) + 8px); }
 .pager-indicator {
   position: absolute;
   left: 50%;
@@ -364,7 +366,7 @@ button.cap-value:disabled { cursor: default; }
 
 /* Pantalla completa simulada */
 .song-screen.immersive.chrome-hidden .song-paper { padding-top: calc(var(--safe-top) + 16px); }
-.song-screen.immersive.chrome-hidden .pager-inner { padding-top: calc(var(--safe-top) + 8px); }
+.song-screen.immersive.chrome-hidden .pager:not(.fit) .pager-inner { padding-top: calc(var(--safe-top) + 8px); }
 
 /* Teléfono horizontal: cápsulas más bajas */
 @media (max-height: 500px) and (orientation: landscape) {
