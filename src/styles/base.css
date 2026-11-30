@@ -728,14 +728,22 @@ details.review ul { margin: 8px 0 0; padding-left: 20px; color: var(--text-2); f
 
 /* ===== Zona táctil: la misma en todos los botones =====
    Criterio de Apple (y de Android): todo lo que se toca debe tener al menos
-   44 × 44 puntos, aunque se vea más pequeño. Los botones pequeños (cápsulas,
-   filtros, botones de texto) amplían su zona táctil con un borde invisible.
+   44 × 44 puntos, aunque se vea más pequeño. Los botones pequeños amplían su
+   zona táctil con un borde invisible, sin pisar nunca a sus vecinos:
+   - los sueltos (botones pequeños, «Salir», tamaño de letra) crecen hacia
+     todos los lados;
+   - los que van en fila con poca separación (cápsulas de un selector, filtros,
+     acordes y herramientas del editor) solo crecen hacia arriba y hacia abajo,
+     porque a los lados ya miden 44 o más o tienen otro botón pegado;
+   - los botones de quitar instrumento del editor de batería no crecen: están
+     pegados a la cuadrícula y a la fila de al lado, y un toque de más borraría
+     el instrumento equivocado.
    «manipulation» quita el zoom de doble toque: así dos toques rápidos seguidos
    (por ejemplo, subir el tono dos veces) cuentan como dos toques y no se pierde
    el segundo, sobre todo en el iPad. */
 a, button, input, select, textarea, label, summary, [role='button'], [role='tab'] { touch-action: manipulation; }
-.btn.small, .segmented button, .link-btn, .cat-chip, .chord-chip, .tool-btn, .ctl-btn, .dg-remove { position: relative; }
-.btn.small::after, .segmented button::after, .link-btn::after, .cat-chip::after, .chord-chip::after, .tool-btn::after, .ctl-btn::after, .dg-remove::after {
+.btn.small, .link-btn, .ctl-btn, .segmented button, .cat-chip, .chord-chip, .tool-btn { position: relative; }
+.btn.small::after, .link-btn::after, .ctl-btn::after, .segmented button::after, .cat-chip::after, .chord-chip::after, .tool-btn::after {
   content: '';
   position: absolute;
   top: min(0px, calc((100% - 44px) / 2));
@@ -743,3 +751,4 @@ a, button, input, select, textarea, label, summary, [role='button'], [role='tab'
   left: min(0px, calc((100% - 44px) / 2));
   right: min(0px, calc((100% - 44px) / 2));
 }
+.segmented button::after, .cat-chip::after, .chord-chip::after, .tool-btn::after { left: 0; right: 0; }
