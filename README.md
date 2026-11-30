@@ -469,16 +469,18 @@ GitHub Pages. En cada PR el mismo flujo solo prueba y compila (comprobación `bu
 
 ## Estado y hoja de ruta
 
-**Situación (30/11/2026):** la app está publicada en https://musicos-bethel.github.io/cancionero/
-(versión 1.0.0 del 26/11/2026, se ve al final de *Ajustes*) y conectada a la biblioteca real de OneDrive
-(carpeta `Cancionero`, cuenta compartida del equipo). `main` está protegida. Todo lo hecho está fusionado y
-publicado. Lo último (30/11): «2x» en rojo, la lista vuelve a su sitio, «No usadas» al final y selector de
-listas por Voces/Batería (PR #26–#29); batería y metales a página entera en tablet con el pedal pasando
-página (PR #30); misma zona táctil en todos los botones (PR #31) y barra superior sin difuminado (PR #32).
+**Situación (30/11/2026, noche):** la app está publicada en https://musicos-bethel.github.io/cancionero/
+(al final de *Ajustes* se ve la versión con fecha, hora y commit: la última es «1.0.0 (2026-11-30 20:06 ·
+4c9f6cc)»). `main` está protegida y todo lo hecho está fusionado y publicado; no hay PR abiertos.
 
-**Antes de repartir la app a la banda** (previsto la semana del 30/11) quedan dos decisiones del líder:
-el acceso a OneDrive (cuenta compartida o cuentas personales; hay un manual en PDF con la comparación y la
-recomendación de cuentas personales) y el icono de la app (hay un PDF con siete propuestas). Ver «Pendiente».
+- **OneDrive con cuentas propias (plan B) funcionando** desde el 30/11 (PR #36 y arreglo #38): el líder
+  añadió los permisos en Microsoft Entra y compartió la carpeta `Cancionero` con Nathanael, que entró con su
+  propia cuenta y ve la biblioteca. Listas y PIN en `Cancionero/Cancionero Bethel/`. Faltan el resto de
+  músicos (ver «Pendiente»).
+- **Lo último publicado (30/11):** icono con la firma de Bach (#34), categorías al añadir canciones a una
+  lista (#35), versión con fecha y commit en *Ajustes* (#37), plan B (#36) y arreglo del bucle de inicio de
+  sesión (#38). Antes: tablet a página entera con pedal (#30), zona táctil de 44 px (#31) y barra superior
+  sin difuminado (#32).
 
 ### Al empezar una sesión nueva
 
@@ -499,6 +501,10 @@ recomendación de cuentas personales) y el icono de la app (hay un PDF con siete
    fusionar (solo cuando Nathanael lo pida) con
    `gh api -X PUT repos/Musicos-Bethel/cancionero/pulls/N/merge -f merge_method=squash`.
 8. Al terminar una tarea: actualizar este README (historial y pendientes) y el documento del proyecto.
+9. Tras publicar, comprobar que la web sirve la versión nueva: la versión de *Ajustes* debe llevar el commit
+   de `main` (GitHub Pages puede tardar unos minutos por la caché). Si se toca `src/sources/onedrive-auth.js`,
+   probar después el inicio de sesión real con Nathanael: las pruebas no cubren la ida y vuelta a Microsoft
+   (el bucle de #36 se coló así).
 
 ### Historial de entregas
 
@@ -528,7 +534,8 @@ recomendación de cuentas personales) y el icono de la app (hay un PDF con siete
 | — | Batería y metales en tablet: página entera, pantalla completa, pedal = página | Publicada (PR #30, 30/11/2026) |
 | — | Misma zona táctil (44 px) en todos los botones; barra superior sin difuminado | Publicada (PR #31, #32, 30/11/2026) |
 | — | Icono con la firma de Bach; selector de canciones de las listas por categorías; versión con fecha, hora y commit en Ajustes | Publicada (PR #34, #35, #37, 30/11/2026) |
-| Plan B | Cada músico con su cuenta; carpeta compartida; listas y PIN en `Cancionero Bethel/`; permisos de lectura y, para el líder, de escritura | PR #36 |
+| Plan B | Cada músico con su cuenta; carpeta compartida; listas y PIN en `Cancionero Bethel/`; permisos de lectura y, para el líder, de escritura | Publicada (PR #36, 30/11/2026) |
+| — | Arreglo: bucle al iniciar sesión (la sesión no se guardaba) | Publicada (PR #38, 30/11/2026) |
 
 ### Dispositivos antiguos
 
@@ -539,13 +546,15 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
 
 ### Pendiente
 
-- **Plan B (antes del reparto a los músicos):** el líder añade `Files.Read.All` y `Files.ReadWrite.All` en
-  Microsoft Entra (*Permisos de API*); después se fusiona #36, comparte `Cancionero` primero con Nathanael y
-  se prueba con dos cuentas reales: el músico conecta con el enlace (Android y iPhone, también pegándolo),
-  ve canciones y listas, no puede guardar con «Puede ver»; el líder entra en modo líder, da el permiso de
-  escritura, se copian las listas y el PIN antiguos, crea una lista y SongBook no muestra la carpeta
-  `Cancionero Bethel` como canciones. Después: compartir con todos, mandar el enlace y cambiar la
-  contraseña de la cuenta de la iglesia.
+- **Aclarar cómo se conecta un músico (siguiente tarea).** Al probarlo, Nathanael vio que el orden no queda
+  claro: primero hay que **iniciar sesión en OneDrive** con la cuenta propia y después **pegar el enlace**
+  que manda el líder (o abrirlo). Hay que indicarlo en la app (por ejemplo, en *Ajustes* y en el aviso de
+  «No se puede abrir la carpeta compartida»: pasos 1 y 2) y en las instrucciones que el líder manda a los
+  músicos. Preguntar a Nathanael cómo lo quiere antes de cambiarlo.
+- **Reparto del plan B:** el líder comparte `Cancionero` con el resto de correos («Puede ver»; «Puede
+  editar» solo quien prepare listas o canciones), manda el enlace con las instrucciones y, al final, cambia
+  la contraseña de la cuenta de la iglesia. Comprobar con alguien de «Puede ver» que no puede guardar, que
+  en iPhone funciona «Pegar enlace» y que SongBook no muestra la carpeta `Cancionero Bethel` como canciones.
 - **Barra superior del iPad:** #32 está publicado, pero Nathanael dice que en el iPad real sigue viendo un
   difuminado arriba; falta una captura para saber en qué pantalla (en la canción abierta hay un degradado
   arriba, `.fade-top`, que #32 no tocó).
