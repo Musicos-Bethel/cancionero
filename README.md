@@ -402,7 +402,7 @@ Estilo iOS sobrio, con «liquid glass»:
 - **Color:** se pinta con el color del texto mediante una máscara CSS, así que el SVG debe ser de una sola tinta (el color de relleno da igual).
 - **Si se consigue el SVG original:** basta con sustituir el archivo y ajustar `logoRatio`.
 - **Sin logo:** con `logo: null` se vuelve a mostrar el nombre «Bethel» en texto (Cabin).
-- **Icono de la app:** sigue siendo el anterior (`public/icons/`, `scripts/generate-icons.mjs`).
+- **Icono de la app:** logo blanco sobre negro con pentagrama dorado y la firma de Bach (Si♭‑La‑Do‑Si♮), PR #34 (`public/favicon.svg` → `scripts/generate-icons.mjs` → `public/icons/`).
 
 ## Desarrollo
 
