@@ -1,6 +1,7 @@
 import './util/compat.js'; // parches para iOS 16/17: lo primero de todo
 import '@fontsource/cabin/latin-600.css'; // solo para la marca «Bethel»
 import { trackRoute } from './nav.js';
+import { saveResume, takeResume } from './features/resume.js';
 import './styles/base.css';
 import './styles/song.css';
 import './styles/editor.css';
@@ -131,6 +132,14 @@ let currentKey = '';
 // app en segundo plano).
 // El navegador no debe recolocar la página por su cuenta al recargar: lo hace la app.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+// ¿La app arranca desde cero (sin historial de esta sesión)? Se mira antes de
+// la primera ruta, que crea ese historial.
+let freshStart = true;
+try {
+  freshStart = !sessionStorage.getItem('nav-entradas');
+} catch {
+  /* sin almacenamiento */
+}
 const MEMORY_KEY = 'posiciones';
 let stored = {};
 try {
@@ -165,6 +174,13 @@ new ResizeObserver(() => {
 for (const type of ['touchstart', 'wheel', 'keydown', 'pointerdown']) {
   window.addEventListener(type, () => (pendingScroll = null), { passive: true, capture: true });
 }
+
+/** Apunta la pantalla actual por si el sistema cierra la app (ver features/resume.js). */
+const listKeyOf = (href) => (href.replace(/^#/, '').split('?')[0] || '/');
+function noteResume() {
+  saveResume({ hash: location.hash, listHref: lastListHref, listY: lastListHref ? scrollMemory.get(listKeyOf(lastListHref)) : 0 });
+}
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && current && noteResume());
 
 function remember(key, y) {
   if (pendingScroll?.key === key) y = pendingScroll.y;
@@ -216,6 +232,7 @@ function route() {
     lastListHref = '#' + raw;
     saveMemory();
   }
+  noteResume();
   if (!songMode) {
     exitImmersive(); // la pantalla completa solo se mantiene entre canciones
   }
@@ -245,7 +262,7 @@ function route() {
  * editor de listas (que no debe perder lo que se está escribiendo).
  */
 function refresh() {
-  if (current?.fullscreen || isEditor(current)) return;
+  if (!current || current.fullscreen || isEditor(current)) return; // !current: aún arrancando
   remember(currentKey, window.scrollY);
   route();
 }
@@ -375,7 +392,16 @@ async function start() {
   await reloadLibrary();
   setOnline(navigator.onLine);
   offlineBadge.hidden = navigator.onLine;
+  // Si el sistema cerró la app hace poco (p. ej. al abrir un enlace para
+  // escuchar), se vuelve a la canción o lista donde se estaba; «atrás» lleva
+  // a la lista de la que se venía.
+  const resume = login ? null : takeResume({ hash: location.hash, freshStart });
+  if (resume?.listHref) {
+    history.replaceState(null, '', resume.listHref);
+    remember(listKeyOf(resume.listHref), resume.listY);
+  } else if (resume) history.replaceState(null, '', resume.hash);
   route();
+  if (resume?.listHref && resume.hash !== resume.listHref) location.hash = resume.hash;
   registerSW();
   const empty = !state.files.length;
   if (login?.interactive) {

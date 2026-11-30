@@ -1,36 +1,23 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { youtubeInfo, youtubePlaylistUrl } from '../links/links.js';
-import { isIOS } from './install.js';
-
-const isAndroid = () => /Android/i.test(navigator.userAgent);
 
 /**
- * Abre un enlace para escuchar. Con YouTube intenta abrir su app:
- *  - Android: enlace «intent» con vuelta automática al navegador si no está instalada
- *  - iPhone/iPad: esquema youtube:// y, si la app no se abre, la web
+ * Abre un enlace para escuchar **en el navegador** (o en la app de YouTube, si
+ * el sistema lo decide), nunca dentro de la propia app: si la app instalada
+ * navegara al enlace, al volver habría que empezar de nuevo. Antes se probaba
+ * el esquema youtube:// en iPhone/iPad (Safari avisaba de que «no puede abrir
+ * la página» si la app no estaba) y en Android se cambiaba la página de la app.
+ *
+ * Se usa un enlace con target="_blank" pulsado en el mismo toque: en iPhone e
+ * iPad la app instalada lo abre en Safari, y en Android, en Chrome.
  */
 export function openListen(url) {
   const yt = youtubeInfo(url);
-  if (yt && isAndroid()) {
-    const fallback = encodeURIComponent(yt.url);
-    location.href = `intent://www.youtube.com/watch?v=${yt.id}#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=${fallback};end`;
-    return;
-  }
-  if (yt && isIOS()) {
-    let left = false;
-    const onHide = () => {
-      left = true;
-    };
-    document.addEventListener('visibilitychange', onHide, { once: true });
-    location.href = `youtube://www.youtube.com/watch?v=${yt.id}`;
-    setTimeout(() => {
-      document.removeEventListener('visibilitychange', onHide);
-      if (!left && document.visibilityState === 'visible') location.href = yt.url;
-    }, 1200);
-    return;
-  }
-  window.open(url, '_blank', 'noopener');
+  const a = h('a', { href: yt ? yt.url : url, target: '_blank', rel: 'noopener noreferrer', hidden: true });
+  document.body.append(a);
+  a.click();
+  a.remove();
 }
 
 /** Botón «Escuchar»: desactivado si la canción no tiene enlace. */
@@ -68,7 +55,7 @@ export function openListenSheet(list, items) {
       playlist
         ? h(
             'a.btn.primary.block',
-            { href: playlist, target: '_blank', rel: 'noopener' },
+            { href: playlist, target: '_blank', rel: 'noopener noreferrer' },
             icon('play', { size: 18 }),
             'Reproducir todas en YouTube',
           )
