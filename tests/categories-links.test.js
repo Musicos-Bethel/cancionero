@@ -78,15 +78,28 @@ test('categorías desde etiquetas y carpetas, con recuento', () => {
   const cats = categoriesOf(lib, 'voces');
   assert.deepEqual(
     cats.map((c) => `${c.label}:${c.count}`),
-    ['Todas:3', 'Sin categoría:1', 'Adoración (lentas):1', 'Alabanzas (rápidas):1', 'Himnos:1', 'Navidad:1'],
+    ['Todas:3', 'Adoración (lentas):1', 'Alabanzas (rápidas):1', 'Himnos:1', 'Navidad:1', 'Sin categoría:1'],
   );
   assert.deepEqual(searchSongs(lib, 'voces', '', 'himnos').map((s) => s.name), ['Castillo fuerte']);
   assert.deepEqual(searchSongs(lib, 'voces', '', NONE).map((s) => s.name), ['Doxología']);
   assert.equal(searchSongs(lib, 'voces', 'noche', ALL).length, 1);
   // La batería hereda las categorías de voces; las imágenes en subcarpeta usan la carpeta superior.
   const drums = categoriesOf(lib, 'bateria').map((c) => `${c.label}:${c.count}`);
-  assert.deepEqual(drums, ['Todas:2', 'Sin categoría:0', 'Alabanzas (rápidas):1', 'Himnos:2']);
+  assert.deepEqual(drums, ['Todas:2', 'Alabanzas (rápidas):1', 'Himnos:2', 'Sin categoría:0']);
   assert.equal(lib.byId.bateria.get('amazing grace').kind, 'imageset');
+});
+
+test('«No usadas» y «Sin categoría» van al final', () => {
+  const lib = buildLibrary([
+    { path: 'Voces/No Usadas/Canción vieja.pro', section: 'voces', kind: 'text', ext: 'pro', meta: {} },
+    { path: 'Voces/Himnos/Himno de prueba.pro', section: 'voces', kind: 'text', ext: 'pro', meta: {} },
+    { path: 'Voces/Alabanzas/Alabanza de prueba.pro', section: 'voces', kind: 'text', ext: 'pro', meta: {} },
+    { path: 'Voces/Suelta.pro', section: 'voces', kind: 'text', ext: 'pro', meta: {} },
+  ]);
+  assert.deepEqual(
+    categoriesOf(lib, 'voces').map((c) => c.label),
+    ['Todas', 'Alabanzas', 'Himnos', 'No Usadas', 'Sin categoría'],
+  );
 });
 
 test('enlaces desde la canción, la carpeta Enlaces y heredados por batería', () => {

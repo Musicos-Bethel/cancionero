@@ -45,7 +45,7 @@ test('cada instrumento tiene sus partituras y las generales', () => {
   assert.equal(lib.duplicates.length, 0);
   // Categorías: las de su carpeta y las heredadas de voces.
   assert.deepEqual(lib.byId.trompeta.get('castillo fuerte').categories, ['Navidad', 'Himnos']);
-  assert.deepEqual(categoriesOf(lib, 'saxofon').map((c) => `${c.label}:${c.count}`), ['Todas:3', 'Sin categoría:2', 'Himnos:1']);
+  assert.deepEqual(categoriesOf(lib, 'saxofon').map((c) => `${c.label}:${c.count}`), ['Todas:3', 'Himnos:1', 'Sin categoría:2']);
 });
 
 test('las listas abren la partitura del instrumento o la de voces', () => {

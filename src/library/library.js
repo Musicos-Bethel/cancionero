@@ -321,12 +321,16 @@ export function resolveItem(lib, item, section) {
   return { song: voces, fallback: !!voces };
 }
 
+/** Categorías de canciones que no se usan («No usadas», «Sin usar»…). */
+const isUnused = (id) => /^(no usad|sin usar|no se usan|descartad)/.test(id);
+
 export const ALL = '__todas__';
 export const NONE = '__sin__';
 
 /**
  * Categorías de una sección con su número de canciones:
- * [{ id, label, count }] empezando por «Todas» y «Sin categoría».
+ * [{ id, label, count }]: «Todas», las categorías por orden alfabético, las de
+ * canciones que no se usan y, al final, «Sin categoría».
  */
 export function categoriesOf(lib, section) {
   const songs = lib.songs[section];
@@ -341,8 +345,10 @@ export function categoriesOf(lib, section) {
       else counts.set(k, { id: k, label: c, count: 1 });
     }
   }
-  const list = [...counts.values()].sort((a, b) => compareEs(a.label, b.label));
-  return [{ id: ALL, label: 'Todas', count: songs.length }, { id: NONE, label: 'Sin categoría', count: none }, ...list];
+  // Primero las categorías en uso (Alabanzas, Himnos…); «No usadas» y
+  // «Sin categoría» van al final.
+  const list = [...counts.values()].sort((a, b) => isUnused(a.id) - isUnused(b.id) || compareEs(a.label, b.label));
+  return [{ id: ALL, label: 'Todas', count: songs.length }, ...list, { id: NONE, label: 'Sin categoría', count: none }];
 }
 
 export function inCategory(song, cat) {
