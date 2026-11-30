@@ -20,6 +20,7 @@ líder de banda; ambos son propietarios de la organización.
 - **Transponer** ± semitonos y **capo** (muestra las formas que se tocan y el tono que suena), en notación **americana (C D E)** o **latina (Do Re Mi)**. Se recuerda por canción y por lista.
 - **Solo letra** para cantantes, **tamaño de letra**, **modo oscuro**.
 - **PDF e imágenes página a página.** Deslizando a la izquierda pasas a la página siguiente; desde la última, a la siguiente canción de la lista (y al revés). Muestra la página (1/3) y avisa de cuál es la siguiente canción. El pellizco con dos dedos solo hace zoom. También hay vista *Continuo* con desplazamiento automático.
+- **Batería y metales en tablet (iPad):** las partituras PDF o de imágenes se abren a pantalla completa, cada página entera en la pantalla y siempre página a página; cada pulsación del pedal (o cada deslizamiento) pasa a la página siguiente, sin bajar antes. En el móvil se ven como siempre.
 - **Botón «atrás»:** el de la app y el de Android (o el gesto de iPhone) llevan al mismo sitio. Al guardar o cancelar en un editor se vuelve a la pantalla de antes sin dejar el editor en el historial, así que no hay bucles.
 - **Deslizar entre canciones** de una lista también en las de texto: solo un gesto claramente horizontal, sin estorbar el desplazamiento ni la selección de texto.
 - **Pantalla completa:** oculta las barras y un toque las muestra. En Android usa la pantalla completa del sistema; en iPhone, donde las PWA no pueden, se oculta la interfaz de la app.
@@ -474,7 +475,9 @@ avisado al líder de banda; queda probar lo último en dispositivos reales (ver 
 | 2c | Canciones y hojas de batería creadas en la app, a OneDrive | Publicada (PR #22, 26/11/2026) |
 | — | README y pasos para empezar una sesión nueva | Publicada (PR #23) |
 | — | «AA» del tamaño de letra centrado en su botón | Publicada (PR #25) |
-| — | «2x» en rojo; la lista vuelve a su sitio; «No usadas» al final; selector de listas por Voces/Batería y categorías | PR #26–#29 |
+| — | «2x» en rojo; la lista vuelve a su sitio; «No usadas» al final; selector de listas por Voces/Batería y categorías | Publicada (PR #26–#29, 30/11/2026) |
+| — | Batería y metales en tablet: página entera, pantalla completa, pedal = página | PR #30 |
+| — | Misma zona táctil (44 px) en todos los botones; barra superior opaca | PR #31, #32 |
 
 ### Dispositivos antiguos
 
