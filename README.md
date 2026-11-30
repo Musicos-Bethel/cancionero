@@ -30,6 +30,8 @@ líder de banda; ambos son propietarios de la organización.
 - **Metrónomo** (botón junto a «Escuchar»): suena al tempo de la canción (`{metronome}` o `{tempo}`; en una partitura PDF, el de su canción de voces) y marca el primer tiempo del compás. Se ajusta con − y + y cada canción recuerda su tempo. Un punto dorado marca el pulso aunque se oculten los controles. Funciona sin conexión; en iPhone no suena con el interruptor de silencio puesto.
 - **Pedal Bluetooth:** AvPág/↓ baja la pantalla (al final pasa a la siguiente canción de la lista), RePág/↑ sube, →/← cambian de canción, Espacio inicia o pausa el desplazamiento. En PDF/imágenes, el pedal pasa página y después canción. Las teclas se pueden cambiar en Ajustes.
 - **Categorías** en Canciones, con su número de canciones (ver más abajo).
+- **Tono de cada canción** a la derecha en la lista de Canciones, como en las listas de Inicio: el de `{key}` o, si falta (lo normal en SongBook), el del primer acorde; con `{capo}`, el que suena. Es el mismo que aparece al abrirla.
+- **La lista de Canciones no pierde el sitio** al volver de una canción, aunque entretanto se haya editado o la página se haya recargado (actualización, permiso de Microsoft del modo líder): la posición se guarda en `sessionStorage`.
 - **Escuchar:** cada canción puede tener su enlace (YouTube se abre en su app si está instalada), y cada lista tiene «Escuchar la lista» para preparar el ensayo.
 - **La pantalla no se apaga** mientras hay una canción abierta.
 - **Copia de seguridad** de los ajustes personales y de los archivos importados.
@@ -536,6 +538,7 @@ GitHub Pages. En cada PR el mismo flujo solo prueba y compila (comprobación `bu
 | — | Icono con la firma de Bach; selector de canciones de las listas por categorías; versión con fecha, hora y commit en Ajustes | Publicada (PR #34, #35, #37, 30/11/2026) |
 | Plan B | Cada músico con su cuenta; carpeta compartida; listas y PIN en `Cancionero Bethel/`; permisos de lectura y, para el líder, de escritura | Publicada (PR #36, 30/11/2026) |
 | — | Arreglo: bucle al iniciar sesión (la sesión no se guardaba) | Publicada (PR #38, 30/11/2026) |
+| — | La lista de Canciones vuelve a su sitio también tras editar o recargar; tono de cada canción en la lista | En PR |
 
 ### Dispositivos antiguos
 

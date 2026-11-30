@@ -124,8 +124,54 @@ window.addEventListener('scroll', onScroll, { passive: true });
 // ---------- Rutas
 let current = null;
 let currentKey = '';
-let lastListHref = '';
-const scrollMemory = new Map();
+// La posición de cada pantalla y la última lista se guardan también en
+// sessionStorage: así sobreviven a una recarga de la página en mitad de la
+// sesión (al aplicar una actualización, al volver de la página de Microsoft
+// tras dar permiso de escritura en el modo líder, o si el sistema descarta la
+// app en segundo plano).
+// El navegador no debe recolocar la página por su cuenta al recargar: lo hace la app.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+const MEMORY_KEY = 'posiciones';
+let stored = {};
+try {
+  stored = JSON.parse(sessionStorage.getItem(MEMORY_KEY) ?? '{}') ?? {};
+} catch {
+  stored = {};
+}
+let lastListHref = typeof stored.lastListHref === 'string' ? stored.lastListHref : '';
+const scrollMemory = new Map(Array.isArray(stored.scroll) ? stored.scroll : []);
+function saveMemory() {
+  try {
+    sessionStorage.setItem(MEMORY_KEY, JSON.stringify({ lastListHref, scroll: [...scrollMemory].slice(-50) }));
+  } catch {
+    /* sin almacenamiento: solo se pierde al recargar */
+  }
+}
+// Si la página aún no mide lo suficiente (justo después de recargar), la
+// posición queda pendiente y se aplica en cuanto crece, salvo que el músico
+// toque o desplace antes la pantalla.
+let pendingScroll = null;
+function restoreScroll(key) {
+  const y = scrollMemory.get(key) ?? 0;
+  window.scrollTo(0, y);
+  pendingScroll = Math.abs(window.scrollY - y) > 2 ? { key, y } : null;
+}
+new ResizeObserver(() => {
+  if (!pendingScroll) return;
+  if (pendingScroll.key !== currentKey) return void (pendingScroll = null);
+  window.scrollTo(0, pendingScroll.y);
+  if (Math.abs(window.scrollY - pendingScroll.y) <= 2) pendingScroll = null;
+}).observe(document.body);
+for (const type of ['touchstart', 'wheel', 'keydown', 'pointerdown']) {
+  window.addEventListener(type, () => (pendingScroll = null), { passive: true, capture: true });
+}
+
+function remember(key, y) {
+  if (pendingScroll?.key === key) y = pendingScroll.y;
+  scrollMemory.delete(key); // la más reciente, al final (se guardan las 50 últimas)
+  scrollMemory.set(key, Math.round(y));
+  saveMemory();
+}
 
 function parseHash() {
   const raw = location.hash.replace(/^#/, '') || '/';
@@ -141,7 +187,7 @@ function route() {
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   const songMode = parts[0] === 'cancion';
 
-  if (current && !current.fullscreen) scrollMemory.set(currentKey, window.scrollY);
+  if (current && !current.fullscreen) remember(currentKey, window.scrollY);
   try {
     current?.destroy?.();
   } catch (e) {
@@ -168,6 +214,7 @@ function route() {
   // editarla se vuelve a la lista o a Canciones, no otra vez al editor.
   if (!songMode && parts[0] !== 'editor' && !['nueva', 'editar', 'duplicar'].includes(parts[1])) {
     lastListHref = '#' + raw;
+    saveMemory();
   }
   if (!songMode) {
     exitImmersive(); // la pantalla completa solo se mantiene entre canciones
@@ -186,7 +233,8 @@ function route() {
     if (on) t.setAttribute('aria-current', 'page');
     else t.removeAttribute('aria-current');
   }
-  if (!view.fullscreen) window.scrollTo(0, scrollMemory.get(path) ?? 0);
+  pendingScroll = null;
+  if (!view.fullscreen) restoreScroll(path);
   onScroll();
   view.focus?.();
   maybeApplyUpdate();
@@ -198,8 +246,7 @@ function route() {
  */
 function refresh() {
   if (current?.fullscreen || isEditor(current)) return;
-  const y = window.scrollY;
-  scrollMemory.set(currentKey, y);
+  remember(currentKey, window.scrollY);
   route();
 }
 
@@ -226,6 +273,9 @@ subscribe((what) => {
 });
 
 window.addEventListener('hashchange', route);
+// Antes de recargar o de salir de la página (actualización, Microsoft…), se
+// apunta dónde estaba la lista.
+window.addEventListener('pagehide', () => current && !current.fullscreen && remember(currentKey, window.scrollY));
 window.addEventListener('online', () => {
   setOnline(true);
   // Primero se suben los cambios pendientes del modo líder, luego se actualiza.

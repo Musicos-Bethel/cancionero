@@ -152,7 +152,7 @@ function makeSong(section, id, name, kind, paths, record, { imageset = false } =
     name,
     title,
     artist: meta.artist || '',
-    songKey: meta.key || '',
+    songKey: meta.shownKey ?? meta.key ?? '', // el tono que se ve al abrirla
     tempo: meta.tempo || '',
     bateria: meta.bateria || '',
     kind, // 'chordpro' | 'pdf' | 'image' | 'imageset'

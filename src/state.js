@@ -90,10 +90,16 @@ export async function setSettings(patch) {
 
 export async function reloadLibrary() {
   state.files = await db.getAllFiles();
-  // Archivos guardados por una versión anterior: se recalculan sus datos (categorías, enlace).
+  // Archivos guardados por una versión anterior: se recalculan sus datos (categorías, enlace, tono).
+  const updated = [];
   for (const f of state.files) {
-    if (f.kind === 'text' && typeof f.text === 'string' && !Array.isArray(f.meta?.tags)) f.meta = songMeta(f.text, f.ext);
+    if (f.kind === 'text' && typeof f.text === 'string' && (!Array.isArray(f.meta?.tags) || typeof f.meta.shownKey !== 'string')) {
+      f.meta = songMeta(f.text, f.ext);
+      updated.push(f);
+    }
   }
+  // Se guardan para no recalcularlos en cada arranque (si falla, se repite la próxima vez).
+  if (updated.length) db.putFiles(updated).catch(() => {});
   state.outbox = await db.outboxAll();
   state.library = buildLibrary(applyOutbox(state.files, state.outbox));
   emit('library');
