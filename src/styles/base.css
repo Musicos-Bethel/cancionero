@@ -172,11 +172,9 @@ input, select, textarea { font: inherit; font-size: 17px; color: inherit; }
   transition: background 0.2s, border-color 0.2s;
 }
 body.scrolled .appbar { background: var(--bg); border-bottom-color: var(--sep); }
-.glass body.scrolled .appbar {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
-  backdrop-filter: blur(22px) saturate(190%);
-}
+/* Sin cristal: la barra llega por detrás de la hora y la batería del sistema, y
+   con el contenido borroso debajo se veía sucia (sobre todo en el iPad). Opaca,
+   del color del fondo, con la línea fina debajo. */
 .appbar-inner {
   position: relative;
   display: flex;
@@ -250,13 +248,15 @@ main {
 
 /* Resplandor dorado del inicio (para que el cristal tenga algo que reflejar).
    Antes medía el 140 % del ancho y sobresalía por la derecha: eso ensanchaba la
-   página. Ahora llega justo al borde de la pantalla y se desvanece antes. */
+   página. Ahora llega justo al borde de la pantalla y se desvanece antes.
+   Empieza debajo de la barra superior: subía por detrás de la hora, el logo y el
+   botón de actualizar y en el iPad se veía como un difuminado sucio. */
 .home-glow {
   position: absolute;
   left: calc(-1 * max(16px, var(--safe-left)));
   right: calc(-1 * max(16px, var(--safe-right)));
-  top: calc(-120px - var(--safe-top));
-  height: 420px;
+  top: 0;
+  height: 380px;
   background: radial-gradient(farthest-side, rgba(221, 166, 13, 0.16), rgba(221, 166, 13, 0.05) 60%, transparent);
   pointer-events: none;
   z-index: 0;
