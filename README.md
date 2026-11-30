@@ -32,7 +32,7 @@ líder de banda; ambos son propietarios de la organización.
 - **Categorías** en Canciones, con su número de canciones (ver más abajo).
 - **Tono de cada canción** a la derecha en la lista de Canciones, como en las listas de Inicio: el de `{key}` o, si falta (lo normal en SongBook), el del primer acorde; con `{capo}`, el que suena. Es el mismo que aparece al abrirla.
 - **La lista de Canciones no pierde el sitio** al volver de una canción, aunque entretanto se haya editado o la página se haya recargado (actualización, permiso de Microsoft del modo líder): la posición se guarda en `sessionStorage`.
-- **Escuchar:** cada canción puede tener su enlace, y cada lista tiene «Escuchar la lista» para preparar el ensayo. El enlace se abre siempre fuera de la app (Safari en iPhone/iPad, Chrome en Android, o la app de YouTube si el sistema la elige), nunca dentro: así la app no pierde la canción abierta.
+- **Escuchar:** cada canción puede tener su enlace, y cada lista tiene «Escuchar la lista» para preparar el ensayo. La app nunca navega al enlace: en Android se abre en Chrome (o en la app de YouTube); en iPhone/iPad, iOS lo abre en una ventana de Safari por encima de la app, y al cerrarla se sigue en la canción.
 - **Vuelve donde estabas:** si el sistema cierra la app mientras se escucha un enlace o se usa otra app, al abrirla antes de 30 minutos vuelve a la canción o lista abierta, y «atrás» lleva a la lista de la que se venía (`src/features/resume.js`). Pasado ese tiempo empieza en Inicio.
 - **La pantalla no se apaga** mientras hay una canción abierta.
 - **Copia de seguridad** de los ajustes personales y de los archivos importados.
@@ -473,17 +473,22 @@ GitHub Pages. En cada PR el mismo flujo solo prueba y compila (comprobación `bu
 ## Estado y hoja de ruta
 
 **Situación (30/11/2026, noche):** la app está publicada en https://musicos-bethel.github.io/cancionero/
-(al final de *Ajustes* se ve la versión con fecha, hora y commit: la última es «1.0.0 (2026-11-30 20:06 ·
-4c9f6cc)»). `main` está protegida y todo lo hecho está fusionado y publicado; no hay PR abiertos.
+(al final de *Ajustes* se ve la versión con fecha, hora y commit). `main` está protegida y todo lo hecho
+está fusionado y publicado; no hay PR abiertos.
 
 - **OneDrive con cuentas propias (plan B) funcionando** desde el 30/11 (PR #36 y arreglo #38): el líder
   añadió los permisos en Microsoft Entra y compartió la carpeta `Cancionero` con Nathanael, que entró con su
   propia cuenta y ve la biblioteca. Listas y PIN en `Cancionero/Cancionero Bethel/`. Faltan el resto de
   músicos (ver «Pendiente»).
-- **Lo último publicado (30/11):** icono con la firma de Bach (#34), categorías al añadir canciones a una
-  lista (#35), versión con fecha y commit en *Ajustes* (#37), plan B (#36) y arreglo del bucle de inicio de
-  sesión (#38). Antes: tablet a página entera con pedal (#30), zona táctil de 44 px (#31) y barra superior
-  sin difuminado (#32).
+- **Guía para los músicos:** PDF «Cancionero Bethel - Guía para los músicos» (en el proyecto de claude.ai,
+  no en este repositorio): instalar la app (imprescindible; nada de ventanas privadas), iniciar sesión con
+  la cuenta de Microsoft propia, pegar el enlace del líder, activar «Descargar todo» y revisar las carpetas.
+  Lección del 30/11: si un dispositivo tiene iniciada la sesión con la cuenta de la iglesia en vez de la
+  propia, no ve los cambios de la carpeta compartida (p. ej. los enlaces para escuchar).
+- **Lo último publicado (30/11):** tono en la lista y posición tras editar o recargar (#40); Escuchar fuera
+  de la app y vuelta a la canción si el sistema la cierra (#41). Antes: icono B‑A‑C‑H (#34), categorías al
+  añadir canciones (#35), versión en *Ajustes* (#37), plan B (#36), arreglo del inicio de sesión (#38),
+  tablet a página entera (#30), zona táctil (#31), barra superior (#32).
 
 ### Al empezar una sesión nueva
 
@@ -540,7 +545,7 @@ GitHub Pages. En cada PR el mismo flujo solo prueba y compila (comprobación `bu
 | Plan B | Cada músico con su cuenta; carpeta compartida; listas y PIN en `Cancionero Bethel/`; permisos de lectura y, para el líder, de escritura | Publicada (PR #36, 30/11/2026) |
 | — | Arreglo: bucle al iniciar sesión (la sesión no se guardaba) | Publicada (PR #38, 30/11/2026) |
 | — | La lista de Canciones vuelve a su sitio también tras editar o recargar; tono de cada canción en la lista | Publicada (PR #40, 30/11/2026) |
-| — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | En PR |
+| — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | Publicada (PR #41, 30/11/2026) |
 | — | La lista de Canciones vuelve a su sitio también tras editar o recargar; tono de cada canción en la lista | En PR |
 
 ### Dispositivos antiguos
