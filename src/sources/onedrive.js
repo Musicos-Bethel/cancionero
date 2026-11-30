@@ -1,22 +1,30 @@
 import { ONEDRIVE, WRITE_TARGET, DEFAULT_LAYOUT } from '../config.js';
 import { normalize } from '../util/text.js';
-import { ConflictError, OfflineError, FolderNotFoundError, PermissionError } from './errors.js';
+import { ConflictError, OfflineError, FolderNotFoundError, PermissionError, SharedFolderError } from './errors.js';
 import { getAccessToken } from './onedrive-auth.js';
 
 /**
  * Origen OneDrive (Microsoft Graph). Usa las mismas rutas «lógicas» que la
  * demostración, relativas a la carpeta del cancionero:
- *   Voces/…, Bateria/…, Metales/…, Enlaces/…   → en la carpeta del cancionero. Solo se escribe
- *       ahí desde el modo líder: crear/guardar canciones con los editores (writeSong) y
- *       borrar canciones (removeSong), si WRITE_TARGET.songs lo permite.
- *   Listas/…, ajustes-lider.json                → donde escribe el modo líder (WRITE_TARGET):
- *       appFolder: Aplicaciones/Cancionero Bethel/
- *       library:   dentro de la carpeta del cancionero
+ *   Voces/…, Partituras batería/…, Metales/…   → canciones. Solo se escribe ahí desde el
+ *       modo líder: crear/guardar con los editores (writeSong) y borrar (removeSong).
+ *   Listas/….txt, ajustes-lider.json            → lo que escribe el modo líder. Se guarda
+ *       en la subcarpeta WRITE_TARGET.appDir de la carpeta del cancionero, y las
+ *       listas con la extensión WRITE_TARGET.listExt (SongBook no las ve como canciones).
+ *
+ * La carpeta del cancionero puede ser (plan B, 30/11/2026):
+ *   - la carpeta compartida guardada en Ajustes (`getShared()`: { driveId, itemId }),
+ *     que el líder comparte con la cuenta de cada músico;
+ *   - o, si no, la carpeta `layout.root` de la propia OneDrive (la cuenta de la
+ *     iglesia), o un acceso directo con ese nombre a una carpeta compartida.
+ * Todas las direcciones van por /drives/{unidad}/items/{carpeta}, así funciona
+ * igual con la carpeta propia y con la compartida.
  *
  * `deps` permite probarlo sin navegador (fetch y token simulados).
  */
 export function createOneDriveSource({
   getLayout = () => DEFAULT_LAYOUT,
+  getShared = () => null,
   target = WRITE_TARGET,
   fetchFn = (...a) => fetch(...a),
   token = getAccessToken,
@@ -27,17 +35,71 @@ export function createOneDriveSource({
   const enc = (p) => p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
   const join = (...p) => p.filter(Boolean).join('/');
   const rootPath = () => String(getLayout().root ?? '').replace(/^\/+|\/+$/g, '');
+  const ext = (p) => /\.([^./]+)$/.exec(p)?.[1]?.toLowerCase() ?? '';
 
+  /** ¿Es una ruta lógica del modo líder (Listas/…, ajustes-lider.json)? */
   const isWritePath = (path) => {
     const first = normalize(path.split('/')[0]);
     return first === normalize(target.listsFolder) || (normalize(path) === normalize(target.leaderFile) && !path.includes('/'));
   };
+  const isListPath = (path) => normalize(path.split('/')[0]) === normalize(target.listsFolder);
+
+  /** Ruta lógica → ruta real dentro de la carpeta del cancionero. */
+  function physical(path) {
+    if (!isWritePath(path)) return path;
+    const p = isListPath(path) && ext(path) === 'txt' ? path.replace(/\.txt$/i, '.' + target.listExt) : path;
+    return join(target.appDir, p);
+  }
+  /** Ruta real (relativa a la carpeta del cancionero) → ruta lógica, o null si no es del modo líder. */
+  function logical(path) {
+    if (!path.includes('/') || normalize(path.split('/')[0]) !== normalize(target.appDir)) return null;
+    let p = path.slice(target.appDir.length + 1);
+    if (isListPath(p) && ext(p) === target.listExt) p = p.slice(0, -target.listExt.length) + 'txt';
+    return isWritePath(p) ? p : null;
+  }
+
+  // ---------- Carpeta del cancionero
+  let rootCache = null; // { key, value: { driveId, itemId, name, own, owner } }
+
+  /** Encuentra la carpeta del cancionero (propia, compartida o acceso directo). */
+  async function resolveRoot() {
+    const shared = getShared();
+    const key = shared?.itemId ? `c:${shared.driveId}/${shared.itemId}` : `p:${rootPath()}`;
+    if (rootCache?.key === key) return rootCache.value;
+    let value;
+    const sel = '?select=id,name,parentReference,remoteItem,shared,createdBy';
+    if (shared?.itemId) {
+      const res = await api(`${GRAPH}/drives/${encodeURIComponent(shared.driveId)}/items/${encodeURIComponent(shared.itemId)}${sel}`);
+      if (res.status === 404 || res.status === 403 || res.status === 401) throw new SharedFolderError(shared.name);
+      if (!res.ok) throw await graphError(res);
+      const it = await res.json();
+      value = { driveId: it.parentReference?.driveId ?? shared.driveId, itemId: it.id ?? shared.itemId, name: it.name ?? shared.name ?? '', own: false, owner: ownerOf(it) };
+    } else {
+      const root = rootPath();
+      const res = await api(root ? `${GRAPH}/me/drive/root:/${enc(root)}:${sel}` : `${GRAPH}/me/drive/root${sel}`);
+      if (res.status === 404) throw new FolderNotFoundError(root, await rootFolders().catch(() => []));
+      if (!res.ok) throw await graphError(res);
+      const it = await res.json();
+      if (it.remoteItem) {
+        // Acceso directo («Añadir a Mis archivos») a una carpeta compartida.
+        const r = it.remoteItem;
+        value = { driveId: r.parentReference?.driveId, itemId: r.id, name: it.name, own: false, owner: ownerOf(r) };
+      } else {
+        let driveId = it.parentReference?.driveId;
+        if (!driveId) driveId = (await json(`${GRAPH}/me/drive?select=id`)).id;
+        value = { driveId, itemId: it.id, name: it.name ?? root, own: true, owner: '' };
+      }
+    }
+    rootCache = { key, value };
+    return value;
+  }
+  const ownerOf = (it) => it?.shared?.owner?.user?.displayName || it?.createdBy?.user?.displayName || '';
+  const itemBase = (driveId, itemId) => `${GRAPH}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(itemId)}`;
 
   /** Dirección de Graph de un archivo por su ruta lógica. */
-  function itemUrl(path) {
-    if (isWritePath(path) && target.location === 'appFolder') return `${GRAPH}/me/drive/special/approot:/${enc(path)}:`;
-    const full = join(rootPath(), path);
-    return `${GRAPH}/me/drive/root:/${enc(full)}:`;
+  async function itemUrl(path) {
+    const r = await resolveRoot();
+    return `${itemBase(r.driveId, r.itemId)}:/${enc(physical(path))}:`;
   }
 
   // Direcciones de descarga que da OneDrive al listar (valen ~1 hora).
@@ -89,14 +151,14 @@ export function createOneDriveSource({
   }
 
   /** Recorre una carpeta y sus subcarpetas: [{ path, size, etag, url }]. */
-  async function walk(startUrl, prefix = '') {
+  async function walk(startUrl, driveId, prefix = '') {
     const files = [];
     const queue = [{ url: startUrl, prefix }];
     const running = new Set();
     const one = async ({ url, prefix: pre }) => {
       for (const it of await children(url)) {
         const path = join(pre, it.name);
-        if (it.folder) queue.push({ url: `${GRAPH}/me/drive/items/${it.id}/children`, prefix: path });
+        if (it.folder) queue.push({ url: `${itemBase(it.parentReference?.driveId ?? driveId, it.id)}/children`, prefix: path });
         else if (it.file) files.push({ path, size: it.size ?? 0, etag: it.eTag ?? it.cTag ?? '', url: it['@microsoft.graph.downloadUrl'] ?? null });
       }
     };
@@ -111,9 +173,10 @@ export function createOneDriveSource({
     return files;
   }
 
+  /** Carpetas de la raíz de la propia OneDrive (también los accesos directos a carpetas compartidas). */
   async function rootFolders() {
     const items = await children(`${GRAPH}/me/drive/root/children`);
-    return items.filter((i) => i.folder).map((i) => i.name);
+    return items.filter((i) => i.folder || i.remoteItem?.folder).map((i) => i.name);
   }
 
   /**
@@ -130,7 +193,7 @@ export function createOneDriveSource({
       });
       if (res?.ok) return res.arrayBuffer();
     }
-    const res = await api(`${itemUrl(path)}?select=id,eTag,@microsoft.graph.downloadUrl`);
+    const res = await api(`${await itemUrl(path)}?select=id,eTag,@microsoft.graph.downloadUrl`);
     if (res.status === 404) throw new Error(`No se encuentra «${path}» en OneDrive.`);
     if (!res.ok) throw await graphError(res);
     const url = (await res.json())['@microsoft.graph.downloadUrl'];
@@ -146,15 +209,56 @@ export function createOneDriveSource({
     const headers = { 'Content-Type': 'text/plain; charset=utf-8' };
     if (ifMatch) headers['If-Match'] = ifMatch;
     const q = ifNoneMatch === '*' ? '?@microsoft.graph.conflictBehavior=fail' : '';
-    const res = await api(`${itemUrl(path)}/content${q}`, { method: 'PUT', headers, body: text });
+    const res = await api(`${await itemUrl(path)}/content${q}`, { method: 'PUT', headers, body: text });
     if (res.status === 412) throw new ConflictError('changed', path);
     if (res.status === 409) throw new ConflictError(ifNoneMatch === '*' ? 'exists' : 'changed', path);
     if (res.status === 404 && ifMatch) throw new ConflictError('deleted', path);
-    if (res.status === 403) throw new PermissionError();
+    if (res.status === 403 || res.status === 401) throw new PermissionError();
     if (!res.ok) throw await graphError(res);
     const meta = await res.json();
     downloads.delete(path);
     return { etag: meta.eTag };
+  }
+
+  async function del(path, ifMatch) {
+    const res = await api(await itemUrl(path), { method: 'DELETE', headers: ifMatch ? { 'If-Match': ifMatch } : {} });
+    if (res.status === 404) return; // ya no existe
+    if (res.status === 412) throw new ConflictError('changed', path);
+    if (res.status === 403 || res.status === 401) throw new PermissionError();
+    if (!res.ok) throw await graphError(res);
+    downloads.delete(path);
+  }
+
+  /**
+   * Listas y PIN que estaban en Aplicaciones/Cancionero Bethel/ de la cuenta
+   * de la iglesia (antes del plan B): se copian una vez a la carpeta
+   * compartida, sin sobrescribir nada. Solo desde la cuenta dueña de la carpeta
+   * y con permiso de escritura; si no se puede, se intentará otro día.
+   */
+  let migrated = false;
+  async function migrateAppFolder(root) {
+    if (migrated || !root.own) return [];
+    let old;
+    try {
+      old = (await walk(`${GRAPH}/me/drive/special/approot/children`, root.driveId)).filter((f) => isWritePath(f.path));
+    } catch {
+      return []; // sin permiso o sin carpeta de la app
+    }
+    const out = [];
+    for (const f of old) {
+      try {
+        const file = await api(f.url, { auth: false });
+        if (!file.ok) continue;
+        const text = new TextDecoder().decode(await file.arrayBuffer());
+        const { etag } = await put(f.path, text, { ifNoneMatch: '*' });
+        out.push({ path: f.path, size: f.size, etag });
+      } catch (e) {
+        if (e instanceof PermissionError) return out; // todavía sin permiso de escritura
+        if (!(e instanceof ConflictError)) throw e;
+      }
+    }
+    migrated = true;
+    return out;
   }
 
   const SONG_TEXT = /\.(pro|cho|chopro|chordpro|crd)$/i;
@@ -170,32 +274,28 @@ export function createOneDriveSource({
     },
 
     async list() {
-      const root = rootPath();
-      let lib;
-      try {
-        lib = await walk(root ? `${GRAPH}/me/drive/root:/${enc(root)}:/children` : `${GRAPH}/me/drive/root/children`);
-      } catch (e) {
-        if (e.status === 404) throw new FolderNotFoundError(root, await rootFolders().catch(() => []));
-        throw e;
+      const root = await resolveRoot();
+      const all = await walk(`${itemBase(root.driveId, root.itemId)}/children`, root.driveId);
+      const out = [];
+      let leaderFiles = 0;
+      for (const f of all) {
+        const l = logical(f.path);
+        if (l) {
+          out.push({ ...f, path: l });
+          leaderFiles++;
+        } else if (!isWritePath(f.path) && normalize(f.path.split('/')[0]) !== normalize(target.appDir)) out.push(f);
       }
-      // En la carpeta del cancionero se ignoran las rutas reservadas al modo líder
-      // cuando este escribe en la carpeta de la app (así no se mezclan).
-      if (target.location === 'appFolder') lib = lib.filter((f) => !isWritePath(f.path));
-      let app = [];
-      if (target.location === 'appFolder') {
-        app = (await walk(`${GRAPH}/me/drive/special/approot/children`)).filter((f) => isWritePath(f.path));
-      }
-      const all = [...lib, ...app];
+      if (!leaderFiles) out.push(...(await migrateAppFolder(root)));
       downloads.clear();
-      for (const f of all) if (f.url) downloads.set(f.path, { url: f.url, at: now() });
-      return all.map(({ path, size, etag }) => ({ path, size, etag }));
+      for (const f of out) if (f.url) downloads.set(f.path, { url: f.url, at: now() });
+      return out.map(({ path, size, etag }) => ({ path, size, etag }));
     },
 
     getBuffer: download,
 
     /** Lee un archivo de texto con su versión actual, o null si no existe. */
     async readText(path) {
-      const res = await api(itemUrl(path));
+      const res = await api(await itemUrl(path));
       if (res.status === 404) return null;
       if (!res.ok) throw await graphError(res);
       const meta = await res.json();
@@ -216,11 +316,7 @@ export function createOneDriveSource({
 
     async remove(path, { ifMatch } = {}) {
       if (!isWritePath(path)) throw new Error(`La app no puede borrar «${path}».`);
-      const res = await api(itemUrl(path), { method: 'DELETE', headers: ifMatch ? { 'If-Match': ifMatch } : {} });
-      if (res.status === 404) return; // ya no existe
-      if (res.status === 412) throw new ConflictError('changed', path);
-      if (!res.ok) throw await graphError(res);
-      downloads.delete(path);
+      return del(path, ifMatch);
     },
 
     /** ¿Se pueden borrar canciones de la carpeta del cancionero? */
@@ -234,25 +330,37 @@ export function createOneDriveSource({
      * una que ya exista; ifMatch → solo si nadie la ha cambiado desde entonces.
      */
     async writeSong(path, text, opts = {}) {
-      if (!target.songs || isWritePath(path) || !SONG_TEXT.test(path)) throw new Error(`La app no puede escribir en «${path}».`);
+      if (!target.songs || isWritePath(path) || logical(path) || !SONG_TEXT.test(path)) throw new Error(`La app no puede escribir en «${path}».`);
       return put(path, text, opts);
     },
 
     /**
      * Borra un archivo (o la carpeta de una canción de imágenes) de la carpeta
-     * del cancionero. Va a la papelera de OneDrive. Nunca toca la carpeta de la app.
+     * del cancionero. Va a la papelera de OneDrive. Nunca toca listas ni PIN.
      */
     async removeSong(path, { ifMatch } = {}) {
-      if (!target.songs || isWritePath(path) || !path) throw new Error(`La app no puede borrar «${path}».`);
-      const res = await api(itemUrl(path), { method: 'DELETE', headers: ifMatch ? { 'If-Match': ifMatch } : {} });
-      if (res.status === 404) return; // ya no existe
-      if (res.status === 412) throw new ConflictError('changed', path);
-      if (res.status === 403) throw new PermissionError();
-      if (!res.ok) throw await graphError(res);
-      downloads.delete(path);
+      if (!target.songs || isWritePath(path) || !path || normalize(path.split('/')[0]) === normalize(target.appDir)) throw new Error(`La app no puede borrar «${path}».`);
+      return del(path, ifMatch);
     },
 
     /** Carpetas de la raíz de OneDrive (para elegir la del cancionero en Ajustes). */
     rootFolders,
+
+    /** Datos de la carpeta del cancionero: { name, own, owner, driveId, itemId }. */
+    folderInfo: resolveRoot,
+
+    /**
+     * Carpeta a partir de un enlace para compartir de OneDrive (el del correo de
+     * invitación o «Copiar vínculo»): { driveId, itemId, name }.
+     */
+    async folderFromShareLink(url) {
+      const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
+      const res = await api(`${GRAPH}/shares/u!${b64}/driveItem?select=id,name,parentReference,remoteItem,folder`);
+      if (res.status === 404 || res.status === 403 || res.status === 401) throw new SharedFolderError();
+      if (!res.ok) throw await graphError(res);
+      const it = await res.json();
+      const r = it.remoteItem ?? it;
+      return { driveId: r.parentReference?.driveId, itemId: r.id, name: it.name ?? '' };
+    },
   };
 }

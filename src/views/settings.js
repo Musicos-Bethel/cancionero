@@ -12,7 +12,9 @@ import { upcomingLists } from '../library/library.js';
 import { currentSource, reloadLibrary, emitChange } from '../state.js';
 import * as db from '../db.js';
 import { WRITE_TARGET } from '../config.js';
-import { startLogin, reconnect, signOut, sessionInfo, lastAccount } from '../sources/onedrive-auth.js';
+import { startLogin, reconnect, signOut, sessionInfo, lastAccount, grantWrite, redirectUri } from '../sources/onedrive-auth.js';
+import { openSheet } from '../ui/dialog.js';
+import { sharedFolderLink, parseSharedFolderLink, fromQuery } from '../sources/shared-link.js';
 import { glassReason } from '../features/glass.js';
 import { linkReport, SECTION_LABEL, SECTION_SHORT, SECTIONS, isMetal } from '../library/library.js';
 import { pageHeader, link } from '../ui/components.js';
@@ -43,7 +45,7 @@ function toggle(label, checked, onChange) {
 
 const card = (title, ...children) => h('section.set-card', h('h2.group-title', title), h('div.group.set-group', ...children));
 
-export function SettingsView() {
+export function SettingsView({ query } = {}) {
   const el = h('div.view.settings');
   const cleanups = [];
 
@@ -59,11 +61,19 @@ export function SettingsView() {
     const ok = await confirmDialog({
       title: toOneDrive ? '¿Usar la biblioteca de OneDrive?' : '¿Volver a la demostración?',
       text: toOneDrive
-        ? 'Se cargan las canciones y listas de la iglesia desde OneDrive. Hay que iniciar sesión con la cuenta de Microsoft compartida del equipo. Lo de la demostración deja de verse en este dispositivo.'
+        ? 'Se cargan las canciones y listas de la iglesia desde OneDrive. Entra con tu cuenta de Microsoft: la del correo con el que el líder ha compartido la carpeta. Lo de la demostración deja de verse en este dispositivo.'
         : 'Se deja de ver la biblioteca de OneDrive en este dispositivo y se carga la demostración. Puedes volver cuando quieras.',
       confirm: toOneDrive ? 'Usar OneDrive' : 'Volver a la demostración',
     });
     if (!ok) return;
+    await applySource(v);
+    if (toOneDrive && !(await sessionInfo())) return startLogin({ returnHash: '#/ajustes', loginHint: (await lastAccount())?.user });
+    syncAndReport();
+  }
+
+  /** Cambia de origen sin preguntar: borra lo descargado del otro y los cambios pendientes. */
+  async function applySource(v) {
+    if (v === state.settings.source) return;
     // Los cambios pendientes y el modo líder eran del otro origen.
     for (const e of await db.outboxAll()) await db.outboxDelete(e.key);
     exitLeader();
@@ -72,8 +82,113 @@ export function SettingsView() {
     await setSettings({ source: v });
     await reloadLibrary();
     emitChange('outbox');
-    if (toOneDrive && !(await sessionInfo())) return startLogin({ returnHash: '#/ajustes', loginHint: (await lastAccount())?.user });
+  }
+
+  /**
+   * Usa la carpeta compartida por el líder (plan B): desde su enlace o pegando
+   * el de OneDrive. Después hay que entrar con la cuenta con la que se compartió.
+   */
+  async function connectShared(folder) {
+    const ok = await confirmDialog({
+      title: `¿Conectar con «${folder.name || 'Cancionero'}»?`,
+      text: 'Se cargan las canciones y listas de la iglesia desde la carpeta compartida de OneDrive. Entra con tu cuenta de Microsoft: la del correo que diste al líder.',
+      confirm: 'Conectar',
+    });
+    if (!ok) return;
+    await setSettings({ sharedFolder: { driveId: folder.driveId, itemId: folder.itemId, name: folder.name || '' } });
+    await applySource('onedrive');
+    if (!(await sessionInfo())) return startLogin({ returnHash: '#/ajustes', loginHint: (await lastAccount())?.user });
+    render();
     syncAndReport();
+  }
+
+  /** Hoja para pegar el enlace de la carpeta (el de la app o el de OneDrive). */
+  function pasteLinkSheet() {
+    const input = h('input', { type: 'url', placeholder: 'https://…', 'aria-label': 'Enlace de la carpeta', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+    const msg = h('p.form-msg', { role: 'alert' });
+    const go = async () => {
+      const text = input.value.trim();
+      if (!text) return;
+      let folder = parseSharedFolderLink(text);
+      if (!folder && /^https:\/\/\S*(1drv\.ms|onedrive\.live\.com|sharepoint\.com)/i.test(text)) {
+        if (state.settings.source !== 'onedrive' || !(await sessionInfo())) {
+          msg.className = 'form-msg error';
+          msg.textContent = 'Para usar un enlace de OneDrive, primero inicia sesión en OneDrive. O pide al líder el enlace de la app.';
+          return;
+        }
+        msg.className = 'form-msg';
+        msg.textContent = 'Buscando la carpeta…';
+        try {
+          folder = await currentSource().folderFromShareLink(text);
+        } catch (e) {
+          msg.className = 'form-msg error';
+          msg.textContent = e.message || String(e);
+          return;
+        }
+      }
+      if (!folder?.itemId) {
+        msg.className = 'form-msg error';
+        msg.textContent = 'Ese enlace no es de una carpeta compartida.';
+        return;
+      }
+      sheet.close();
+      connectShared(folder);
+    };
+    const sheet = openSheet({
+      title: 'Carpeta compartida',
+      subtitle: 'Pega el enlace que te ha mandado el líder (el de la app o el de OneDrive).',
+      body: [h('label.field', h('span', 'Enlace'), input), msg],
+      footer: [h('button.btn.primary', { onclick: go }, 'Conectar')],
+    });
+    input.focus();
+  }
+
+  /** Copia el enlace para los músicos (solo desde la cuenta dueña de la carpeta). */
+  async function copyMusiciansLink(info) {
+    const url = sharedFolderLink(redirectUri(), info);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Enlace copiado. Mándalo a los músicos por WhatsApp.', { timeout: 6000 });
+    } catch {
+      openSheet({
+        title: 'Enlace para los músicos',
+        subtitle: 'Cópialo y mándalo por WhatsApp.',
+        body: [h('textarea.link-box', { readonly: true, rows: 4, onfocus: (e) => e.target.select() }, url)],
+      });
+    }
+  }
+
+  /** Fila con la carpeta del cancionero (propia o compartida). */
+  function folderRow() {
+    const status = h('div.set-desc', state.settings.sharedFolder ? `Compartida: ${state.settings.sharedFolder.name || 'Cancionero'}.` : `En esta cuenta: ${state.settings.layout.root || 'raíz de OneDrive'}.`);
+    const actions = h('div.set-actions');
+    const r = row('Carpeta del cancionero', null, actions);
+    r.querySelector('.set-text').append(status);
+    const paste = h('button.btn.small.ghost', { onclick: pasteLinkSheet }, 'Pegar enlace');
+    actions.append(paste);
+    if (state.settings.sharedFolder) {
+      actions.append(
+        h('button.btn.small.ghost', {
+          onclick: async () => {
+            if (!(await confirmDialog({ title: '¿Dejar la carpeta compartida?', text: `Se usará la carpeta «${state.settings.layout.root}» de la cuenta con la que entres.`, confirm: 'Dejarla' }))) return;
+            await setSettings({ sharedFolder: null });
+            render();
+            syncAndReport();
+          },
+        }, 'Dejar'),
+      );
+    }
+    sessionInfo().then(async (info) => {
+      if (!info || !state.online) return;
+      try {
+        const f = await currentSource().folderInfo();
+        status.textContent = f.own ? `«${f.name}», en esta cuenta. Compártela con los músicos y mándales el enlace.` : `«${f.name}», compartida${f.owner ? ` por ${f.owner}` : ''}.`;
+        if (f.own) actions.prepend(h('button.btn.small.primary', { onclick: () => copyMusiciansLink(f) }, 'Copiar enlace para los músicos'));
+      } catch {
+        /* el error ya sale al actualizar */
+      }
+    });
+    return r;
   }
 
   /** Tarjeta de la sesión de OneDrive. */
@@ -87,7 +202,9 @@ export function SettingsView() {
       if (info) {
         const ends = new Date(info.endsAt);
         status.textContent = `${acc?.name || acc?.user || 'Sesión iniciada'}${acc?.name && acc?.user ? ` (${acc.user})` : ''}. Hasta las ${ends.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}${ends.toDateString() !== new Date().toDateString() ? ' de mañana' : ''}.`;
-        actions.replaceChildren(
+        if (!info.write && isLeader()) actions.append(h('button.btn.small.primary', { onclick: () => grantWrite({ returnHash: '#/ajustes' }) }, 'Permitir guardar'));
+        status.append(h('br'), info.write ? 'Puede guardar (modo líder).' : 'Solo lectura.');
+        actions.append(
           h('button.btn.small.ghost', {
             onclick: async () => {
               if (!(await confirmDialog({ title: '¿Cerrar la sesión de OneDrive?', text: 'Lo descargado se queda en el dispositivo y se puede seguir usando sin conexión. Para actualizar habrá que volver a iniciar sesión.', confirm: 'Cerrar sesión' }))) return;
@@ -106,9 +223,10 @@ export function SettingsView() {
     return card(
       'OneDrive',
       body,
+      folderRow(),
       h(
         'p.set-desc.card-note',
-        'Inicia sesión con la cuenta de Microsoft compartida del equipo. Microsoft limita la sesión a 24 horas: después, la app sigue funcionando con lo descargado y solo pide iniciar sesión otra vez para actualizar.',
+        'Entra con tu propia cuenta de Microsoft, la del correo con el que el líder ha compartido la carpeta. Microsoft limita la sesión a 24 horas: después, la app sigue funcionando con lo descargado y solo pide iniciar sesión otra vez para actualizar.',
       ),
       filesNote(),
       state.sync.error ? h('p.set-desc.card-note.error-text', state.sync.error) : null,
@@ -121,7 +239,7 @@ export function SettingsView() {
     const last = state.sync.last;
     if (!last || last.source !== 'onedrive' || last.total == null) return null;
     const name = (p) => p.split('/').pop();
-    const lines = [`En la última actualización: ${plural(last.total, 'archivo', 'archivos')} en la carpeta del cancionero y la de la app; la app usa ${last.recognized}.`];
+    const lines = [`En la última actualización: ${plural(last.total, 'archivo', 'archivos')} en la carpeta del cancionero; la app usa ${last.recognized}.`];
     if (last.total && !last.recognized) {
       return h('p.set-desc.card-note.error-text', lines[0], ' Ninguno encaja con las carpetas: revisa «Carpetas en OneDrive».');
     }
@@ -230,7 +348,7 @@ export function SettingsView() {
         row('Hora habitual del domingo', 'La propone la plantilla «Domingo» al crear una lista.', timeInput),
         h(
           'p.honest',
-          'Sobre la seguridad: el PIN impide editar listas desde la app sin permiso, pero no protege los archivos. Con la contraseña de la cuenta compartida se pueden cambiar directamente en OneDrive.',
+          'Sobre la seguridad: el PIN impide editar listas desde la app sin permiso, pero no protege los archivos. Quien tenga permiso de edición en la carpeta compartida puede cambiarlos directamente en OneDrive.',
         ),
       ),
     );
@@ -279,6 +397,9 @@ export function SettingsView() {
           s.source === 'onedrive' ? 'Las canciones y listas de la iglesia, en OneDrive.' : 'Biblioteca de demostración con himnos de dominio público.',
           segmented('Origen', s.source, [['demo', 'Demostración'], ['onedrive', 'OneDrive']], switchSource),
         ),
+        s.source === 'demo'
+          ? row('Carpeta de la iglesia', 'Si el líder te ha mandado el enlace de la carpeta compartida, pégalo aquí para conectarte.', h('button.btn.small.ghost', { onclick: pasteLinkSheet }, 'Pegar enlace'))
+          : null,
         row(
           'Última actualización',
           last ? timeAgo(last.at) : 'Nunca',
@@ -371,9 +492,9 @@ export function SettingsView() {
         layoutField('enlaces', 'Enlaces para escuchar', 'Por ejemplo: Enlaces'),
         h(
           'p.set-desc',
-          'Las listas y el PIN se guardarán en ',
-          h('strong', WRITE_TARGET.location === 'appFolder' ? `Aplicaciones/Cancionero Bethel/${WRITE_TARGET.listsFolder}` : `${layout.root}/${WRITE_TARGET.listsFolder}`),
-          WRITE_TARGET.location === 'appFolder' ? ' (carpeta propia de la app).' : '.',
+          'Las listas y el PIN se guardan en la subcarpeta ',
+          h('strong', WRITE_TARGET.appDir),
+          ' de la carpeta del cancionero (las listas, con extensión .lista para que SongBook no las confunda con canciones).',
           WRITE_TARGET.songs ? ' En modo líder se pueden eliminar canciones desde «Más» en cada canción: van a la papelera de OneDrive.' : '',
         ),
       ),
@@ -498,6 +619,12 @@ export function SettingsView() {
   }
 
   render();
+  // Enlace del líder (#/ajustes?unidad=…&carpeta=…): se quita de la dirección y se ofrece conectar.
+  const incoming = fromQuery(query);
+  if (incoming) {
+    history.replaceState(history.state, '', location.pathname + location.search + '#/ajustes');
+    setTimeout(() => connectShared(incoming));
+  }
   // Durante la sincronización solo se repinta al empezar y al terminar.
   let wasRunning = state.sync.running;
   cleanups.push(

@@ -3,7 +3,7 @@ import { buildLibrary } from './library/library.js';
 import { syncFrom, prefetch } from './sync/sync.js';
 import { demoSource } from './sources/demo.js';
 import { createOneDriveSource } from './sources/onedrive.js';
-import { LoginRequiredError, FolderNotFoundError } from './sources/errors.js';
+import { LoginRequiredError, FolderNotFoundError, SharedFolderError } from './sources/errors.js';
 import { upcomingLists, resolveItem, SECTIONS } from './library/library.js';
 import { songMeta } from './chordpro/song-doc.js';
 import { applyOutbox } from './lists/outbox.js';
@@ -35,11 +35,13 @@ export const DEFAULT_SETTINGS = {
   glass: 'auto', // efecto cristal: 'auto' | 'on' | 'off'
   pageMode: 'paged', // PDF/imágenes: 'paged' (página a página) o 'scroll' (continuo)
   source: 'demo',
+  /** Carpeta compartida del cancionero (plan B): { driveId, itemId, name } o null = la carpeta `layout.root` de la propia OneDrive. */
+  sharedFolder: null,
 };
 
 const SOURCES = {
   demo: demoSource,
-  onedrive: createOneDriveSource({ getLayout: () => state.settings.layout }),
+  onedrive: createOneDriveSource({ getLayout: () => state.settings.layout, getShared: () => state.settings.sharedFolder }),
 };
 
 const emptyLib = buildLibrary([]);
@@ -134,6 +136,8 @@ export async function runSync({ quiet = false } = {}) {
     if (e instanceof LoginRequiredError) {
       state.sync.needsLogin = true;
       state.sync.error = `${e.message} Para actualizar, vuelve a iniciar sesión; mientras tanto se usa lo ya descargado.`;
+    } else if (e instanceof SharedFolderError) {
+      state.sync.error = e.message;
     } else if (e instanceof FolderNotFoundError) {
       state.sync.folders = e.folders;
       state.sync.error = e.message;

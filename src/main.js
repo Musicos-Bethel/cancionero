@@ -161,7 +161,7 @@ function route() {
   else if (parts[0] === 'editor' && parts[1] === 'bateria') view = DrumEditorView({ id: parts.slice(2).join('/'), query });
   else if (parts[0] === 'lista') view = ListDetailView({ id: parts.slice(1).join('/') });
   else if (songMode) view = SongView({ section: parts[1], id: parts[2] ?? '', query, backHref: lastListHref });
-  else if (parts[0] === 'ajustes') view = SettingsView();
+  else if (parts[0] === 'ajustes') view = SettingsView({ query });
   else view = HomeView();
 
   // Los editores no cuentan como «de dónde vengo»: al salir de una canción tras

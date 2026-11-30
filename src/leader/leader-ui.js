@@ -5,13 +5,40 @@ import { openSheet, pinField } from '../ui/dialog.js';
 import { state } from '../state.js';
 import { isLeader, hasPin, enterLeader, createPin, changePin, lockedFor } from './leader.js';
 import { validPin, PIN_MIN_LENGTH } from './pin.js';
+import { getSession, cachedSession, canWrite, startLogin, lastAccount } from '../sources/onedrive-auth.js';
 
 const isDemo = () => state.settings.source === 'demo';
 
 /** Pide el PIN si hace falta. Devuelve una promesa: true si queda en modo líder. */
+// La sesión de OneDrive se lee antes (y se consulta sin esperar) para que pedir el PIN
+// siga en el mismo toque: si no, iOS no abre el teclado.
+getSession().catch(() => {});
+
 export function requestLeader() {
   if (isLeader()) return Promise.resolve(true);
+  // Con OneDrive, el modo líder escribe en la carpeta compartida: hace falta
+  // que Microsoft dé a esta cuenta el permiso de escritura (una vez).
+  const session = cachedSession();
+  if (state.settings.source === 'onedrive' && (session?.refreshToken || session?.accessToken) && !canWrite(session)) return writePermissionSheet();
   return hasPin() ? enterPinSheet() : createPinSheet();
+}
+
+function writePermissionSheet() {
+  return new Promise((resolve) => {
+    const go = async () => startLogin({ write: true, returnHash: location.hash, loginHint: (await lastAccount())?.user });
+    openSheet({
+      title: 'Permiso para guardar',
+      subtitle: 'El modo líder guarda listas y canciones en la carpeta compartida de OneDrive.',
+      body: [
+        h(
+          'p.set-desc',
+          'Microsoft tiene que dar a tu cuenta permiso para guardar. Se abrirá su página una sola vez en este dispositivo: acepta y volverás aquí. Después, toca otra vez el modo líder.',
+        ),
+      ],
+      footer: [h('button.btn.primary', { onclick: go }, 'Continuar')],
+      onClose: () => resolve(false),
+    });
+  });
 }
 
 function enterPinSheet() {
@@ -77,7 +104,7 @@ function twoPinForm({ withCurrent }) {
 const honestNote = () =>
   h(
     'p.honest',
-    'El PIN evita que alguien edite las listas por error o sin permiso desde la app. No protege los archivos: con la contraseña de la cuenta compartida se pueden cambiar directamente en OneDrive.',
+    'El PIN evita que alguien edite las listas por error o sin permiso desde la app. No protege los archivos: quien tenga permiso de edición en la carpeta compartida puede cambiarlos directamente en OneDrive.',
   );
 
 function createPinSheet() {

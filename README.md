@@ -230,22 +230,24 @@ dispositivo hasta que se cierra la app.
 - **Cómo se crea y cambia:** la primera vez, el líder lo crea desde la app; después se cambia en Ajustes.
 - **Límites:** tiene un mínimo de 6 dígitos y, tras 5 intentos fallidos, hay que esperar 30 segundos.
 - **Qué no protege:** el PIN evita cambios por error o sin permiso desde la app, pero no protege los
-  archivos. Con la contraseña de la cuenta compartida se pueden editar directamente en OneDrive, y quien
-  tenga el archivo podría averiguar un PIN corto por fuerza bruta (lento, pero posible).
+  archivos. Quien tenga permiso de edición en la carpeta compartida puede editarlos directamente en
+  OneDrive, y quien tenga el archivo podría averiguar un PIN corto por fuerza bruta (lento, pero posible).
 
 ### Dónde se escribe
 
-El destino está en `src/config.js` (`WRITE_TARGET`). Hay dos opciones:
+Desde el plan B (30/11/2026, cada músico con su propia cuenta; ver «Cuentas propias y carpeta
+compartida»), listas y PIN van **dentro de la carpeta del cancionero**, en la subcarpeta
+`Cancionero Bethel/` (`WRITE_TARGET.appDir` en `src/config.js`), para que todos los vean:
 
-- **`appFolder`** (por defecto): `Aplicaciones/Cancionero Bethel/` en OneDrive. Por sí solo bastaría con
-  el permiso mínimo `Files.ReadWrite.AppFolder`.
-- **`library`**: dentro de la carpeta del cancionero. Necesita `Files.ReadWrite`.
+- `Cancionero Bethel/Listas/<nombre>.lista`: las listas. La extensión `.lista` (`WRITE_TARGET.listExt`)
+  es para que SongBook no las tome por canciones; dentro son el mismo texto de siempre.
+- `Cancionero Bethel/ajustes-lider.json`: el PIN.
 
-Además, `songs: true` permite eliminar canciones de la carpeta del cancionero desde el modo líder, y
-también necesita `Files.ReadWrite` (es lo que se usa desde el 23/11/2026).
-
-La app usa rutas «lógicas» (`Listas/…`, `ajustes-lider.json`) y cada origen de datos las traduce, así
-que cambiar de destino no afecta al editor.
+La app usa rutas «lógicas» (`Listas/….txt`, `ajustes-lider.json`) y el origen de datos las traduce, así
+que el editor no cambia. Antes estaban en `Aplicaciones/Cancionero Bethel/` de la cuenta de la iglesia:
+la primera vez que esa cuenta actualiza con permiso de escritura y la subcarpeta está vacía, se copian
+solas (sin borrar las antiguas). `songs: true` permite además crear, guardar y eliminar canciones desde
+el modo líder.
 
 ### Estructura de carpetas configurable
 
@@ -269,16 +271,51 @@ si no usa ninguno, las carpetas no encajan.
 
 ## Conexión con OneDrive
 
-*Ajustes → Biblioteca → Origen → OneDrive*. La app pide iniciar sesión con la cuenta de Microsoft
-compartida del equipo (en la página de Microsoft: la contraseña nunca pasa por la app) y descarga la
-biblioteca. Después funciona sin conexión con lo descargado, como con la demostración.
+*Ajustes → Biblioteca → Origen → OneDrive*, o el enlace que manda el líder. Cada músico inicia sesión con
+**su propia cuenta de Microsoft** (en la página de Microsoft: la contraseña nunca pasa por la app) y la
+app descarga la biblioteca de la carpeta compartida. Después funciona sin conexión con lo descargado,
+como con la demostración.
+
+### Cuentas propias y carpeta compartida (plan B, 30/11/2026)
+
+Antes todos entraban con la cuenta de la iglesia, y su verificación en dos pasos pedía el código a menudo.
+Ahora:
+
+- **La carpeta `Cancionero` sigue en la OneDrive de la iglesia.** El líder la comparte en OneDrive con
+  personas concretas: «Puede ver» los músicos y «Puede editar» quien prepara listas o canciones. Cada
+  músico necesita una cuenta de Microsoft (Outlook/Hotmail, o creada gratis con su Gmail en
+  signup.live.com): compartir con un Gmail sin cuenta de Microsoft no sirve.
+- **Cómo encuentra la app la carpeta** (`src/sources/onedrive.js`, `resolveRoot`), por este orden:
+  1. La carpeta compartida guardada en Ajustes (`settings.sharedFolder`: unidad e Id. de la carpeta).
+     Se guarda con el **enlace para los músicos**: en *Ajustes → OneDrive*, la cuenta dueña de la carpeta
+     ve «Copiar enlace para los músicos» (`#/ajustes?unidad=…&carpeta=…&nombre=…`,
+     `src/sources/shared-link.js`). Al abrirlo, la app ofrece conectar y pide entrar con la cuenta
+     propia. También se puede pegar en *Ajustes* («Pegar enlace»), útil en iPhone, donde la app instalada
+     no comparte datos con Safari; vale el enlace de la app o el de OneDrive (se resuelve con
+     `/shares/{enlace}/driveItem`). Los Id. no dan acceso por sí solos y nunca están en el repositorio.
+  2. Si no, la carpeta `layout.root` («Cancionero») de la propia OneDrive: es la de la cuenta de la
+     iglesia, o un acceso directo «Añadir a Mis archivos» a la carpeta compartida (`remoteItem`).
+  Todas las direcciones van por `/drives/{unidad}/items/{carpeta}:/ruta:`, igual para la propia y la
+  compartida. No se usa `sharedWithMe` (Microsoft la ha retirado).
+- **Permisos:** `Files.Read.All` para todos (leer lo compartido); al entrar en modo líder, si la sesión no
+  puede escribir, la app explica que Microsoft tiene que dar permiso y pide `Files.ReadWrite.All` una
+  vez (`grantWrite`). La sesión recuerda si puede escribir (`session.write`, según el `scope` que
+  devuelve Microsoft). En *Ajustes → OneDrive* se ve «Solo lectura» o «Puede guardar», y en modo líder
+  el botón «Permitir guardar». Si OneDrive no deja escribir (sesión de lectura o «Puede ver»), avisa con
+  `PermissionError` y los cambios de listas quedan pendientes.
+- **Si la carpeta no está compartida con la cuenta**, la actualización avisa: «No se puede abrir la
+  carpeta compartida… Pide al líder que la comparta con el correo con el que has entrado»
+  (`SharedFolderError`).
+- **Pruebas:** `tests/helpers/fake-drive.js` simula la carpeta compartida (`/drives/…`), los accesos
+  directos, los enlaces para compartir y una cuenta de solo lectura.
 
 - **Registro en Microsoft Entra** (hecho por el líder de banda el 23/11/2026): solo cuentas personales de
   Microsoft, plataforma SPA, URI de redirección `https://musicos-bethel.github.io/cancionero/`, permisos
-  delegados `Files.ReadWrite` (desde el 23/11/2026, para poder borrar canciones), `offline_access` y
-  `User.Read` (este lo añade Microsoft solo; sirve para iniciar sesión y mostrar la cuenta). Antes eran
-  `Files.Read` y `Files.ReadWrite.AppFolder`; al cambiar, cada móvil ve una vez la pantalla de Microsoft
-  para aceptar el permiso nuevo. El Id. de aplicación está en
+  delegados `Files.Read.All` y `Files.ReadWrite.All` (plan B, 30/11/2026: hay que añadirlos en *Permisos
+  de API*), `offline_access` y `User.Read` (este lo añade Microsoft solo; sirve para iniciar sesión y
+  mostrar la cuenta). Antes se usaban `Files.ReadWrite` y, al principio, `Files.Read` y
+  `Files.ReadWrite.AppFolder`; al cambiar, cada móvil ve una vez la pantalla de Microsoft para aceptar el
+  permiso nuevo. El Id. de aplicación está en
   `src/config.js` (`ONEDRIVE.clientId`); no es secreto.
 - **Inicio de sesión:** OAuth 2.0 con PKCE y redirección a Microsoft (sin bibliotecas externas:
   `src/sources/onedrive-auth.js`). Al volver, la app termina el proceso y limpia la dirección.
@@ -292,15 +329,15 @@ biblioteca. Después funciona sin conexión con lo descargado, como con la demos
 - **Lectura** (`src/sources/onedrive.js`, Microsoft Graph): recorre la carpeta del cancionero y sus
   subcarpetas, descarga los textos que cambian (por eTag) y los PDF e imágenes de las próximas listas. Los
   archivos se descargan de la dirección temporal que da OneDrive, sin enviar el token.
-- **Listas y PIN del modo líder:** en `Aplicaciones/Cancionero Bethel/` (la carpeta que OneDrive crea para
-  la app), con control de versiones y conflictos como en la demostración. En la carpeta de canciones la app
-  solo escribe desde el modo líder: guardar con los editores y borrar canciones. Una carpeta `Listas`
-  dentro de la carpeta del cancionero no se usa.
+- **Listas y PIN del modo líder:** en `Cancionero Bethel/` dentro de la carpeta del cancionero (ver
+  «Dónde se escribe»), con control de versiones y conflictos como en la demostración. En el resto de la
+  carpeta la app solo escribe desde el modo líder: guardar con los editores y borrar canciones. Una
+  carpeta `Listas` suelta en la carpeta del cancionero no se usa.
 - **Eliminar canciones** (modo líder, con OneDrive): en una canción, «Más» → «Eliminar canción». Pide
   confirmación, avisa si está en alguna lista próxima y la borra de OneDrive para todos (va a la papelera
   de OneDrive, que la guarda 30 días). Solo borra ese archivo: la batería o los metales de la misma
   canción no. Si alguien la cambió en OneDrive desde la última actualización, no se borra. Hace falta
-  conexión. Con una sesión iniciada con los permisos antiguos, avisa y ofrece volver a entrar.
+  conexión. Si la sesión no puede escribir, avisa y ofrece dar el permiso.
 - **Canciones y hojas de los editores** (fase 2c, 26/11/2026): se crean y guardan en la carpeta del
   cancionero (`writeSong`), con If-Match al editar y sin sobrescribir al crear. Ver «Dónde se guarda» en
   los editores.
@@ -478,6 +515,8 @@ avisado al líder de banda; queda probar lo último en dispositivos reales (ver 
 | — | «2x» en rojo; la lista vuelve a su sitio; «No usadas» al final; selector de listas por Voces/Batería y categorías | Publicada (PR #26–#29, 30/11/2026) |
 | — | Batería y metales en tablet: página entera, pantalla completa, pedal = página | PR #30 |
 | — | Misma zona táctil (44 px) en todos los botones; barra superior opaca | PR #31, #32 |
+| — | Icono con la firma de Bach; selector de canciones de las listas por categorías | PR #34, #35 |
+| Plan B | Cada músico con su cuenta; carpeta compartida; listas y PIN en `Cancionero Bethel/`; permisos de lectura y, para el líder, de escritura | PR #36 |
 
 ### Dispositivos antiguos
 
@@ -489,6 +528,13 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
 ### Pendiente
 
 - **Cambios nuevos:** Nathanael y el líder de banda tienen más; los traerán a la próxima sesión.
+- **Plan B (antes del reparto a los músicos):** el líder añade `Files.Read.All` y `Files.ReadWrite.All` en
+  Microsoft Entra (*Permisos de API*), comparte `Cancionero` primero con Nathanael y se prueba con dos
+  cuentas reales: el músico conecta con el enlace (Android y iPhone, también pegándolo), ve canciones y
+  listas, no puede guardar con «Puede ver»; el líder entra en modo líder, da el permiso de escritura, se
+  copian las listas y el PIN antiguos, crea una lista y SongBook no muestra la carpeta `Cancionero Bethel`
+  como canciones. Después: compartir con todos, mandar el enlace y cambiar la contraseña de la cuenta de la
+  iglesia.
 - **Probar lo publicado el 26/11 en real:**
   - Partituras PDF en el iPad con iOS 16.7.16 (y comprobar que no tiene instalada la app de la dirección
     antigua).

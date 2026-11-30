@@ -18,14 +18,17 @@ const TOKENS_KEY = 'onedrive-sesion';
 const LOGIN_KEY = 'onedrive-login'; // datos del inicio de sesión en curso (localStorage)
 
 /**
- * Permisos: leer y escribir archivos, renovar la sesión y ver la cuenta.
- * Con `songs` (borrar canciones) o escribiendo en la biblioteca hace falta
- * Files.ReadWrite; si no, basta con la carpeta de la app.
+ * Permisos (plan B, decidido por Nathanael el 30/11/2026): los músicos solo
+ * leen (Files.Read.All: su OneDrive y lo que el líder comparte con ellos). Al
+ * entrar en modo líder se pide además escribir (Files.ReadWrite.All), para
+ * guardar listas, el PIN y canciones en la carpeta compartida.
  */
-export function scopes(target = WRITE_TARGET) {
-  const all = target.location === 'library' || target.songs;
-  return all ? ['Files.ReadWrite', 'offline_access', 'User.Read'] : ['Files.Read', 'Files.ReadWrite.AppFolder', 'offline_access', 'User.Read'];
+export function scopes({ write = false } = {}) {
+  return [write ? 'Files.ReadWrite.All' : 'Files.Read.All', 'offline_access', 'User.Read'];
 }
+
+/** ¿La sesión tiene permiso para escribir en OneDrive? */
+export const canWrite = (session) => !!session?.write;
 
 /** Dirección de vuelta: la de la app (https://musicos-bethel.github.io/cancionero/). */
 export const redirectUri = (loc = location) => loc.origin + (import.meta.env?.BASE_URL ?? '/');
@@ -41,13 +44,13 @@ export async function pkceChallenge(verifier, cryptoObj = globalThis.crypto) {
 }
 
 /** Dirección de la página de Microsoft para iniciar sesión. */
-export function authorizeUrl({ challenge, state, redirect, prompt = 'select_account', loginHint }) {
+export function authorizeUrl({ challenge, state, redirect, prompt = 'select_account', loginHint, write = false }) {
   const q = new URLSearchParams({
     client_id: ONEDRIVE.clientId,
     response_type: 'code',
     redirect_uri: redirect,
     response_mode: 'query',
-    scope: scopes().join(' '),
+    scope: scopes({ write }).join(' '),
     state,
     code_challenge: challenge,
     code_challenge_method: 'S256',
@@ -63,14 +66,21 @@ export function authorizeUrl({ challenge, state, redirect, prompt = 'select_acco
  *          la cuenta en este navegador, vuelve al instante; si no, la app pasa
  *          sola al inicio de sesión normal.
  */
-export async function startLogin({ returnHash = location.hash, loginHint, silent = false } = {}) {
+export async function startLogin({ returnHash = location.hash, loginHint, silent = false, write } = {}) {
   const verifier = randomString(48);
   const state = randomString(16);
-  localStorage.setItem(LOGIN_KEY, JSON.stringify({ verifier, state, returnHash, loginHint: loginHint ?? null, silent, at: Date.now() }));
+  // Se mantiene el permiso de escritura que ya tuviera la sesión.
+  write ??= canWrite(await getSession().catch(() => null));
+  localStorage.setItem(LOGIN_KEY, JSON.stringify({ verifier, state, returnHash, loginHint: loginHint ?? null, silent, write, at: Date.now() }));
   const challenge = await pkceChallenge(verifier);
   // Con la cuenta conocida no se enseña el selector de cuentas.
   const prompt = silent ? 'none' : loginHint ? null : 'select_account';
-  location.assign(authorizeUrl({ challenge, state, redirect: redirectUri(), loginHint, prompt }));
+  location.assign(authorizeUrl({ challenge, state, redirect: redirectUri(), loginHint, prompt, write }));
+}
+
+/** Pide a Microsoft el permiso de escritura para la cuenta actual (modo líder). */
+export async function grantWrite({ returnHash = location.hash } = {}) {
+  return startLogin({ write: true, returnHash, loginHint: (await lastAccount())?.user });
 }
 
 /** Volver a entrar con la última cuenta: primero sin enseñar nada; si no se puede, como siempre. */
@@ -82,13 +92,13 @@ export async function reconnect({ returnHash = location.hash } = {}) {
 /** Errores con los que Microsoft dice «hace falta que la persona intervenga» (con prompt=none). */
 export const INTERACTION_ERRORS = new Set(['login_required', 'interaction_required', 'consent_required', 'account_selection_required']);
 
-async function tokenRequest(params, fetchFn = fetch) {
+async function tokenRequest(params, { write = false } = {}, fetchFn = fetch) {
   let res;
   try {
     res = await fetchFn(`${ONEDRIVE.authority}/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: ONEDRIVE.clientId, scope: scopes().join(' '), ...params }).toString(),
+      body: new URLSearchParams({ client_id: ONEDRIVE.clientId, scope: scopes({ write }).join(' '), ...params }).toString(),
     });
   } catch {
     throw new OfflineError();
@@ -104,7 +114,10 @@ async function tokenRequest(params, fetchFn = fetch) {
 
 /** Datos que se guardan de la sesión (nunca la contraseña, que no pasa por la app). */
 export function sessionFromTokens(data, now = Date.now(), previous = null) {
+  const granted = String(data.scope ?? '').toLowerCase();
   return {
+    // ¿Puede escribir? (lo dice Microsoft en «scope»; si no lo dice, lo que hubiera)
+    write: data.scope != null ? granted.includes('files.readwrite.all') : !!previous?.write,
     accessToken: data.access_token,
     refreshToken: data.refresh_token ?? previous?.refreshToken ?? null,
     expiresAt: now + (Number(data.expires_in) || 3600) * 1000,
@@ -138,7 +151,7 @@ export async function completeLogin() {
   if (params.has('error')) {
     // El intento sin enseñar nada no bastó: hay que pasar por la página de Microsoft.
     if (saved?.silent && INTERACTION_ERRORS.has(params.get('error'))) {
-      return { ok: false, interactive: { returnHash: saved.returnHash || '#/ajustes', loginHint: saved.loginHint ?? undefined } };
+      return { ok: false, interactive: { returnHash: saved.returnHash || '#/ajustes', loginHint: saved.loginHint ?? undefined, write: !!saved.write } };
     }
     const cancelled = params.get('error') === 'access_denied';
     return { ok: false, message: cancelled ? 'Se canceló el inicio de sesión.' : params.get('error_description') || params.get('error') };
@@ -147,10 +160,10 @@ export async function completeLogin() {
     return { ok: false, message: 'El inicio de sesión no se pudo completar. Vuelve a intentarlo.' };
   }
   try {
-    const data = await tokenRequest({ grant_type: 'authorization_code', code: params.get('code'), redirect_uri: redirectUri(), code_verifier: saved.verifier });
+    const data = await tokenRequest({ grant_type: 'authorization_code', code: params.get('code'), redirect_uri: redirectUri(), code_verifier: saved.verifier }, { write: !!saved.write });
     const session = sessionFromTokens(data);
     session.account = await fetchAccount(session.accessToken).catch(() => null);
-    await db.kvSet(TOKENS_KEY, session);
+    await saveSession(session);
     return { ok: true, account: session.account };
   } catch (e) {
     return { ok: false, message: e instanceof OfflineError ? 'Sin conexión: no se pudo terminar de iniciar sesión.' : `No se pudo iniciar sesión: ${e.message}` };
@@ -164,13 +177,20 @@ async function fetchAccount(token) {
   return { name: me.displayName || '', user: me.userPrincipalName || '' };
 }
 
-export const getSession = () => db.kvGet(TOKENS_KEY, null);
+// Última sesión leída o guardada, para consultarla sin esperar (p. ej. al pedir el PIN en el mismo toque).
+let cached = null;
+export const cachedSession = () => cached;
+export const getSession = async () => (cached = await db.kvGet(TOKENS_KEY, null));
+const saveSession = async (s) => {
+  cached = s;
+  await saveSession(s);
+};
 
 /** ¿Hay una sesión que todavía se puede usar o renovar? */
 export async function sessionInfo(now = Date.now()) {
   const s = await getSession();
   if (!s?.refreshToken && !(s?.expiresAt > now)) return null;
-  return { account: s.account, startedAt: s.startedAt, endsAt: (s.startedAt ?? now) + 24 * 3600 * 1000 };
+  return { account: s.account, startedAt: s.startedAt, endsAt: (s.startedAt ?? now) + 24 * 3600 * 1000, write: canWrite(s) };
 }
 
 let refreshing = null;
@@ -183,14 +203,14 @@ export async function getAccessToken({ force = false } = {}) {
   if (!s.refreshToken) throw new LoginRequiredError('La sesión de OneDrive ha caducado.');
   refreshing ??= (async () => {
     try {
-      const data = await tokenRequest({ grant_type: 'refresh_token', refresh_token: s.refreshToken });
+      const data = await tokenRequest({ grant_type: 'refresh_token', refresh_token: s.refreshToken }, { write: canWrite(s) });
       const next = sessionFromTokens(data, Date.now(), s);
-      await db.kvSet(TOKENS_KEY, next);
+      await saveSession(next);
       return next.accessToken;
     } catch (e) {
       if (e instanceof OfflineError) throw e;
       // invalid_grant: pasaron las 24 horas o se cambió la contraseña.
-      await db.kvSet(TOKENS_KEY, { ...s, accessToken: null, refreshToken: null, expiresAt: 0 });
+      await saveSession({ ...s, accessToken: null, refreshToken: null, expiresAt: 0 });
       throw new LoginRequiredError('La sesión de OneDrive ha caducado (dura 24 horas).');
     } finally {
       refreshing = null;
@@ -201,6 +221,7 @@ export async function getAccessToken({ force = false } = {}) {
 
 /** Cierra la sesión en este dispositivo (lo descargado se queda). */
 export async function signOut() {
+  cached = null;
   await db.kvDelete(TOKENS_KEY);
 }
 

@@ -11,16 +11,6 @@ export const BRAND = {
 };
 
 /**
- * Dónde escribe el modo líder (listas y PIN). Las rutas que usa la app son
- * «lógicas» (Listas/…, ajustes-lider.json); cada origen de datos las traduce a
- * su ubicación real, así que cambiar de destino es cambiar esta configuración.
- *
- *  location: 'appFolder' → OneDrive: Aplicaciones/Cancionero Bethel/
- *                          (permiso mínimo Files.ReadWrite.AppFolder)
- *            'library'   → dentro de la carpeta del cancionero
- *                          (necesita Files.ReadWrite)
- */
-/**
  * Conexión con OneDrive (registro de la app en Microsoft Entra, hecho por el
  * líder de banda el 23/11/2026). El Id. de aplicación no es secreto.
  * Solo cuentas personales de Microsoft (`consumers`); plataforma SPA con la
@@ -32,12 +22,26 @@ export const ONEDRIVE = {
   graph: 'https://graph.microsoft.com/v1.0',
 };
 
+/**
+ * Dónde escribe el modo líder (listas y PIN). Las rutas que usa la app son
+ * «lógicas» (Listas/…, ajustes-lider.json); el origen de datos las traduce a
+ * su ubicación real.
+ *
+ * Desde el 30/11/2026 cada músico entra con su propia cuenta de Microsoft y el
+ * líder comparte con ellos la carpeta del cancionero (plan B). Por eso listas y
+ * PIN van dentro de esa carpeta, en la subcarpeta `appDir` (decidido por
+ * Nathanael): todos los ven y el líder puede escribirlos. Las listas se guardan
+ * con la extensión `listExt` para que SongBook no las tome por canciones.
+ * Antes estaban en Aplicaciones/Cancionero Bethel/ de la cuenta de la iglesia;
+ * se copian solas la primera vez que se puede.
+ */
 export const WRITE_TARGET = {
-  location: 'appFolder',
+  appDir: 'Cancionero Bethel',
+  listExt: 'lista',
   // Canciones de la carpeta del cancionero desde el modo líder: borrarlas
   // (decidido por Nathanael el 23/11/2026; van a la papelera de OneDrive) y
   // crearlas o guardar cambios con los editores (26/11/2026; OneDrive guarda
-  // las versiones anteriores). Necesita el permiso Files.ReadWrite.
+  // las versiones anteriores).
   songs: true,
   listsFolder: 'Listas',
   leaderFile: 'ajustes-lider.json',
