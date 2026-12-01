@@ -473,8 +473,8 @@ GitHub Pages. En cada PR el mismo flujo solo prueba y compila (comprobación `bu
 ## Estado y hoja de ruta
 
 **Situación (1/12/2026):** la app está publicada en https://musicos-bethel.github.io/cancionero/
-(al final de *Ajustes* se ve la versión con fecha, hora y commit). `main` está protegida y todo lo hecho
-está fusionado y publicado; no hay PR abiertos.
+(al final de *Ajustes* se ve la versión con fecha, hora y commit). `main` está protegida y todo el código
+está fusionado y publicado.
 
 - **OneDrive con cuentas propias (plan B) funcionando** desde el 30/11 (PR #36 y arreglo #38): el líder
   añadió los permisos en Microsoft Entra y compartió la carpeta `Cancionero` con Nathanael, que entró con su
