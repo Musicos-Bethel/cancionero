@@ -472,7 +472,7 @@ GitHub Pages. En cada PR el mismo flujo solo prueba y compila (comprobación `bu
 
 ## Estado y hoja de ruta
 
-**Situación (30/11/2026, noche):** la app está publicada en https://musicos-bethel.github.io/cancionero/
+**Situación (1/12/2026):** la app está publicada en https://musicos-bethel.github.io/cancionero/
 (al final de *Ajustes* se ve la versión con fecha, hora y commit). `main` está protegida y todo lo hecho
 está fusionado y publicado; no hay PR abiertos.
 
@@ -485,6 +485,16 @@ está fusionado y publicado; no hay PR abiertos.
   la cuenta de Microsoft propia, pegar el enlace del líder, activar «Descargar todo» y revisar las carpetas.
   Lección del 30/11: si un dispositivo tiene iniciada la sesión con la cuenta de la iglesia en vez de la
   propia, no ve los cambios de la carpeta compartida (p. ej. los enlaces para escuchar).
+- **Vídeo tutorial para los músicos (1/12/2026):** «Cancionero Bethel - Tutorial para los músicos (con voz)»,
+  MP4 vertical 1080 × 1920 (9:16), 8 min 42 s, unos 36 MB (se puede mandar por WhatsApp). Recorre la guía PDF
+  entera: los dos enlaces, «ten a mano», las tres reglas, los 6 pasos (iPhone/iPad con Safari y Android con
+  Chrome), uso diario, problemas frecuentes y a quién escribir. Incluye la captura del chat del grupo con el
+  mensaje del líder y el enlace. Voz sintética en español de España (Piper, voz `es_ES-sharvard-medium`,
+  masculina) sincronizada con las animaciones, y toques suaves. Hay también una versión sin voz (8 min 12 s).
+  No está en este repositorio (lleva la captura del chat con nombres reales): se entrega a Nathanael y se
+  guarda fuera. Cómo se hizo: escenas en HTML animadas con JavaScript y grabadas con Playwright fotograma a
+  fotograma (`ffmpeg`, 30 fps); capturas de la app sacadas del PDF de la guía; los nombres en inglés se escriben
+  «a la española» para la voz («Guan Draiv», «Maicrosoft», «guasap», «aifon», «Bétel»).
 - **Lo último publicado (30/11):** tono en la lista y posición tras editar o recargar (#40); Escuchar fuera
   de la app y vuelta a la canción si el sistema la cierra (#41). Antes: icono B‑A‑C‑H (#34), categorías al
   añadir canciones (#35), versión en *Ajustes* (#37), plan B (#36), arreglo del inicio de sesión (#38),
@@ -547,6 +557,7 @@ está fusionado y publicado; no hay PR abiertos.
 | — | La lista de Canciones vuelve a su sitio también tras editar o recargar; tono de cada canción en la lista | Publicada (PR #40, 30/11/2026) |
 | — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | Publicada (PR #41, 30/11/2026) |
 | — | Aviso claro tras iniciar sesión sin carpeta: «Falta conectar la carpeta de la iglesia: toca «Pegar enlace»…»; guía PDF para los músicos | Publicada (PR #43, 30/11/2026) |
+| — | Vídeo tutorial para los músicos (vertical, con voz), basado en la guía PDF | Entregado (1/12/2026, fuera del repositorio) |
 
 ### Dispositivos antiguos
 
@@ -561,7 +572,7 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
   propia → pegar el enlace del líder (*Ajustes → OneDrive → Pegar enlace*) → «Descargar todo» → revisar
   carpetas. Está en la guía PDF para los músicos y, en la app, el aviso tras iniciar sesión lo indica (#43).
 - **Reparto del plan B (siguiente):** el líder comparte `Cancionero` con el resto de correos («Puede ver»; «Puede
-  editar» solo quien prepare listas o canciones), manda el enlace («Copiar enlace para los músicos») con la guía PDF y, al final, cambia
+  editar» solo quien prepare listas o canciones), manda el enlace («Copiar enlace para los músicos») con la guía PDF y el vídeo tutorial y, al final, cambia
   la contraseña de la cuenta de la iglesia. Comprobar con alguien de «Puede ver» que no puede guardar, que
   en iPhone funciona «Pegar enlace» y que SongBook no muestra la carpeta `Cancionero Bethel` como canciones.
 - **Barra superior del iPad:** #32 está publicado, pero Nathanael dice que en el iPad real sigue viendo un
