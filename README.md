@@ -551,7 +551,7 @@ está fusionado y publicado; no hay PR abiertos.
 | — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | Publicada (PR #41, 30/11/2026) |
 | — | Aviso claro tras iniciar sesión sin carpeta: «Falta conectar la carpeta de la iglesia: toca «Pegar enlace»…»; guía PDF para los músicos | Publicada (PR #43, 30/11/2026) |
 | — | Botón siempre visible para salir de pantalla completa (sobre todo en el iPad, donde no había forma evidente de volver) | Publicada (PR #46, 5/12/2026) |
-| — | El tono que cambia el líder en una lista llega a todos los dispositivos: búsqueda de cambios al volver a la app y cada 5 min; el ajuste de tono de cada dispositivo se descarta si cambia el tono de la lista | En revisión (6/12/2026) |
+| — | El tono que cambia el líder en una lista llega a todos los dispositivos: búsqueda de cambios al volver a la app y cada 5 min; el ajuste de tono de cada dispositivo se descarta si cambia el tono de la lista | Publicada (PR #48, 6/12/2026) |
 
 ### Dispositivos antiguos
 
@@ -562,6 +562,12 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
 
 ### Pendiente
 
+- **Cambios pedidos por Nathanael (5/12), para hacer más adelante:**
+  1. **Tono en la lista de Inicio.** En la tarjeta de la próxima lista (Inicio), cada canción debe mostrar
+     su tono a la derecha, igual que en la lista de *Canciones* (#40). Ahora solo sale si la lista tiene
+     un tono puesto para esa canción (`it.key` en `src/views/home.js`); si no, debe salir el de la
+     canción (`songKey`: `{key}` o primer acorde, con `{capo}`). Si la lista trae tono, manda el de la lista.
+  2. **Revisar la sección Batería.** Nathanael dará las indicaciones concretas más adelante.
 - **Cómo se conecta un músico: hecho (30/11).** Orden: instalar la app → iniciar sesión con la cuenta
   propia → pegar el enlace del líder (*Ajustes → OneDrive → Pegar enlace*) → «Descargar todo» → revisar
   carpetas. Está en la guía PDF para los músicos y, en la app, el aviso tras iniciar sesión lo indica (#43).
