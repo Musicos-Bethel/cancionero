@@ -187,6 +187,19 @@ export function SongView({ section, id, query, backHref }) {
   );
   // Pulso visible aunque se oculten los controles (y con el móvil en silencio).
   const pulse = h('div.metro-pulse', { 'aria-hidden': 'true' });
+  // Salida de pantalla completa siempre a la vista (en el iPad no había forma
+  // evidente de salir). Sin foco por teclado para que el pedal no lo pulse.
+  const exitFsBtn = h(
+    'button.glass-btn.circle.exit-fs',
+    {
+      type: 'button',
+      tabindex: '-1',
+      'aria-label': 'Salir de pantalla completa',
+      title: 'Salir de pantalla completa',
+      onclick: (e) => (e.stopPropagation(), e.currentTarget.blur(), exitImmersive()),
+    },
+    icon('shrink', { size: 20 }),
+  );
   const bottomFloat = h('div.float-bottom', metroCap, speedCap, nextPill, h('div.float-row', controls, goldBtn));
 
   const screen = h(
@@ -197,6 +210,7 @@ export function SongView({ section, id, query, backHref }) {
     h('div.fade-bottom', { 'aria-hidden': 'true' }),
     topFloat,
     bottomFloat,
+    exitFsBtn,
     pulse,
   );
   const setControls = (...groups) => {

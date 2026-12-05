@@ -365,6 +365,19 @@ button.cap-value:disabled { cursor: default; }
 .song-screen > .swipe-hint { position: fixed; }
 
 /* Pantalla completa simulada */
+/* Botón para salir: visible solo en pantalla completa con los controles ocultos */
+.exit-fs {
+  position: fixed;
+  top: calc(var(--safe-top) + 10px);
+  right: max(12px, var(--safe-right));
+  z-index: 6;
+  color: var(--text);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.9);
+  transition: opacity 0.22s, transform 0.22s;
+}
+.song-screen.immersive.chrome-hidden .exit-fs { opacity: 1; pointer-events: auto; transform: none; }
 .song-screen.immersive.chrome-hidden .song-paper { padding-top: calc(var(--safe-top) + 16px); }
 .song-screen.immersive.chrome-hidden .pager:not(.fit) .pager-inner { padding-top: calc(var(--safe-top) + 8px); }
 
