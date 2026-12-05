@@ -23,7 +23,7 @@ líder de banda; ambos son propietarios de la organización.
 - **Batería y metales en tablet (iPad):** las partituras PDF o de imágenes se abren a pantalla completa, cada página entera en la pantalla y siempre página a página; cada pulsación del pedal (o cada deslizamiento) pasa a la página siguiente, sin bajar antes. En el móvil se ven como siempre.
 - **Botón «atrás»:** el de la app y el de Android (o el gesto de iPhone) llevan al mismo sitio. Al guardar o cancelar en un editor se vuelve a la pantalla de antes sin dejar el editor en el historial, así que no hay bucles.
 - **Deslizar entre canciones** de una lista también en las de texto: solo un gesto claramente horizontal, sin estorbar el desplazamiento ni la selección de texto.
-- **Pantalla completa:** oculta las barras y un toque las muestra. En Android usa la pantalla completa del sistema; en iPhone, donde las PWA no pueden, se oculta la interfaz de la app.
+- **Pantalla completa:** oculta las barras y un toque las muestra. Mientras dura, arriba a la derecha hay siempre un botón redondo («Salir de pantalla completa») que devuelve la canción a pantalla normal en la misma página, con las barras y el botón atrás. En el iPad, la siguiente partitura de batería o metales vuelve a abrirse a pantalla completa. En Android usa la pantalla completa del sistema; en iPhone, donde las PWA no pueden, se oculta la interfaz de la app.
 - **Desplazamiento automático** con velocidad ajustable. Un toque en la partitura muestra u oculta los controles.
   - Si la canción tiene duración (`{time: 6:58}` de SongBook), empieza en **Auto**: la velocidad se calcula para recorrerla entera en ese tiempo. En «Más» se puede volver a Auto.
   - Cada canción recuerda su velocidad en el dispositivo, y la última elegida es la inicial de las demás (no vuelve a un valor fijo, como hace SongBook en el iPad).
@@ -547,6 +547,7 @@ está fusionado y publicado; no hay PR abiertos.
 | — | La lista de Canciones vuelve a su sitio también tras editar o recargar; tono de cada canción en la lista | Publicada (PR #40, 30/11/2026) |
 | — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | Publicada (PR #41, 30/11/2026) |
 | — | Aviso claro tras iniciar sesión sin carpeta: «Falta conectar la carpeta de la iglesia: toca «Pegar enlace»…»; guía PDF para los músicos | Publicada (PR #43, 30/11/2026) |
+| — | Botón siempre visible para salir de pantalla completa (sobre todo en el iPad, donde no había forma evidente de volver) | En revisión (5/12/2026) |
 
 ### Dispositivos antiguos
 
