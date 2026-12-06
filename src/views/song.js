@@ -13,6 +13,7 @@ import { createPageStack } from '../viewers/page-stack.js';
 import { createPager } from '../viewers/pager.js';
 import { parseKey, semitoneDiff } from '../music/chords.js';
 import { makeChordTransformer, keyName, shiftKey } from '../music/transpose.js';
+import { listTranspose, listKeyOf } from '../lists/key-pref.js';
 import { createAutoScroller, SPEED_MIN, SPEED_MAX, durationSeconds } from '../features/autoscroll.js';
 import { createMetronome, beatsPerBar, parseBpm } from '../features/metronome.js';
 import { listenPedal } from '../features/pedal.js';
@@ -520,7 +521,7 @@ export function SongView({ section, id, query, backHref }) {
           ? semitoneDiff(0, offset)
           : 0;
     const defaultTranspose = ctxKey ? listShift : 0;
-    let transpose = (ctxKey ? ctx.transpose : prefs.transpose) ?? defaultTranspose;
+    let transpose = ctxKey ? listTranspose(ctx, item, defaultTranspose) : (prefs.transpose ?? defaultTranspose);
     let capo = prefs.capo ?? fileCapo;
     const hasChords = doc.meta.hasChords;
 
@@ -557,7 +558,8 @@ export function SongView({ section, id, query, backHref }) {
         ].filter(Boolean),
       );
     };
-    const saveTranspose = () => (ctxKey ? db.prefPatch(ctxKey, { transpose }) : db.prefPatch(song.key, { transpose }));
+    const saveTranspose = () =>
+      ctxKey ? db.prefPatch(ctxKey, { transpose, listKey: listKeyOf(item) }) : db.prefPatch(song.key, { transpose });
     const setT = (d) => {
       transpose = Math.max(-11, Math.min(11, transpose + d));
       saveTranspose();

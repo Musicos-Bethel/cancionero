@@ -300,6 +300,26 @@ window.addEventListener('online', () => {
 });
 window.addEventListener('offline', () => setOnline(false));
 
+// Los cambios del líder (p. ej. el tono de una canción en la lista del domingo)
+// llegan a los demás dispositivos sin tener que pulsar «Actualizar»: se busca al
+// volver a la app y cada pocos minutos mientras está abierta. No interrumpe una
+// canción abierta (refresh no repinta esa vista) y solo avisa si algo cambió.
+const AUTO_SYNC_MIN_GAP = 60 * 1000;
+const AUTO_SYNC_EVERY = 5 * 60 * 1000;
+let lastAutoSync = Date.now();
+function autoSync() {
+  if (!navigator.onLine || document.visibilityState !== 'visible' || state.sync.running) return;
+  if (Date.now() - lastAutoSync < AUTO_SYNC_MIN_GAP) return;
+  lastAutoSync = Date.now();
+  flushOutbox().finally(() =>
+    runSync({ quiet: true }).then((r) => {
+      if (r && (r.added || r.updated || r.removed)) report(r);
+    }),
+  );
+}
+document.addEventListener('visibilitychange', autoSync);
+setInterval(autoSync, AUTO_SYNC_EVERY);
+
 function report(r) {
   if (!r) {
     if (state.sync.needsLogin) {

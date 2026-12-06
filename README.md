@@ -13,11 +13,12 @@ líder de banda; ambos son propietarios de la organización.
 ## Qué hace
 
 - **Tres secciones:** *Voces e instrumentos*, *Batería* y *Metales*. En Metales hay un segundo selector, *Saxofón* | *Trompeta*. Se cambia con el selector de arriba.
+- **Cambios al día sin pulsar nada:** además de al abrirse, la app busca cambios en OneDrive al volver a ella (si ha pasado más de un minuto) y cada 5 minutos mientras está abierta. No interrumpe una canción abierta y solo avisa si algo cambió.
 - **Listas por evento** («Culto dominical», «Pascua»…) con fecha. La del próximo evento aparece destacada al abrir la app. Cada lista muestra la parte de cada sección de las mismas canciones; si un instrumento no tiene partitura de una canción, se abre la de voces con un aviso.
 - **Metales con transposición:** saxofón y trompeta leen en otro tono que el de concierto. La app pasa el tono de la lista al tono escrito del instrumento (ver «Metales»).
 - **ChordPro:** acordes encima de la letra, coros destacados, comentarios, tablaturas o ritmos de batería, tempo y compás.
 - **Archivos `.txt`** con acordes encima de la letra: se convierten automáticamente.
-- **Transponer** ± semitonos y **capo** (muestra las formas que se tocan y el tono que suena), en notación **americana (C D E)** o **latina (Do Re Mi)**. Se recuerda por canción y por lista.
+- **Transponer** ± semitonos y **capo** (muestra las formas que se tocan y el tono que suena), en notación **americana (C D E)** o **latina (Do Re Mi)**. Se recuerda por canción y por lista; si el líder cambia el tono de esa canción en la lista, el ajuste de cada dispositivo se descarta y manda el tono nuevo para todos (`src/lists/key-pref.js`).
 - **Solo letra** para cantantes, **tamaño de letra**, **modo oscuro**.
 - **PDF e imágenes página a página.** Deslizando a la izquierda pasas a la página siguiente; desde la última, a la siguiente canción de la lista (y al revés). Muestra la página (1/3) y avisa de cuál es la siguiente canción. El pellizco con dos dedos solo hace zoom. También hay vista *Continuo* con desplazamiento automático.
 - **Batería y metales en tablet (iPad):** las partituras PDF o de imágenes se abren a pantalla completa, cada página entera en la pantalla y siempre página a página; cada pulsación del pedal (o cada deslizamiento) pasa a la página siguiente, sin bajar antes. En el móvil se ven como siempre.
@@ -547,7 +548,8 @@ está fusionado y publicado; no hay PR abiertos.
 | — | La lista de Canciones vuelve a su sitio también tras editar o recargar; tono de cada canción en la lista | Publicada (PR #40, 30/11/2026) |
 | — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | Publicada (PR #41, 30/11/2026) |
 | — | Aviso claro tras iniciar sesión sin carpeta: «Falta conectar la carpeta de la iglesia: toca «Pegar enlace»…»; guía PDF para los músicos | Publicada (PR #43, 30/11/2026) |
-| — | Botón siempre visible para salir de pantalla completa (sobre todo en el iPad, donde no había forma evidente de volver) | En revisión (5/12/2026) |
+| — | Botón siempre visible para salir de pantalla completa (sobre todo en el iPad, donde no había forma evidente de volver) | Publicada (PR #46, 5/12/2026) |
+| — | El tono que cambia el líder en una lista llega a todos los dispositivos: búsqueda de cambios al volver a la app y cada 5 min; el ajuste de tono de cada dispositivo se descarta si cambia el tono de la lista | En revisión (6/12/2026) |
 
 ### Dispositivos antiguos
 
