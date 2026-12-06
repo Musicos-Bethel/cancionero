@@ -1,7 +1,7 @@
 # Cancionero Bethel
 
 Cancionero 
-| — | En modo líder, transportar una canción abierta desde una lista cambia su tono en esa lista para todos (no la canción original) | En revisión (6/12/2026) |digital (PWA) para el equipo de música: acordes en formato ChordPro,
+| — | En modo líder, transportar una canción abierta desde una lista cambia su tono en esa lista para todos (no la canción original) | Publicada (PR #49, 6/12/2026) |digital (PWA) para el equipo de música: acordes en formato ChordPro,
 partituras de batería y de metales (texto, PDF o imágenes) y listas por evento compartidas.
 Se instala como una app en iPhone, iPad y Android y funciona sin conexión.
 
