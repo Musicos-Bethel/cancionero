@@ -1,6 +1,7 @@
 # Cancionero Bethel
 
-Cancionero digital (PWA) para el equipo de música: acordes en formato ChordPro,
+Cancionero 
+| — | En modo líder, transportar una canción abierta desde una lista cambia su tono en esa lista para todos (no la canción original) | En revisión (6/12/2026) |digital (PWA) para el equipo de música: acordes en formato ChordPro,
 partituras de batería y de metales (texto, PDF o imágenes) y listas por evento compartidas.
 Se instala como una app en iPhone, iPad y Android y funciona sin conexión.
 
@@ -160,6 +161,7 @@ dispositivo hasta que se cierra la app.
 - **Canciones:** se añaden desde el cancionero con el buscador, el selector «Voces | Batería» y las categorías de cada sección (una hoja de batería entra en la lista como su canción de voces si la tiene). Se reordenan arrastrando
   por el asa ⋮⋮. A cada una se le puede fijar el tono del evento y una nota. Se ve si tiene versión de
   batería y enlace para escuchar.
+- **Transportar desde la canción (líder):** en modo líder, si la canción se abrió desde una lista, los botones de transportar de la barra de abajo cambian el tono de esa canción **en esa lista** para todos los dispositivos (se guarda como `tono:` en el `.lista`, igual que con el botón «Tono» del editor). La canción original no cambia. Tocar el tono vuelve al original de la canción. Fuera del modo líder, transportar solo afecta a ese dispositivo (`listKeyFor`/`listWithKey` en `src/lists/key-pref.js`).
 - **Duplicar, editar y borrar** (con confirmación) desde la página de cada lista.
 - **Guardar** escribe `Listas/AAAA-MM-DD Nombre.txt` en el formato de texto de arriba.
 - **Sin conexión:** lo guardado queda «pendiente de subir» y se sube solo al recuperar la conexión. Si

@@ -13,7 +13,8 @@ import { createPageStack } from '../viewers/page-stack.js';
 import { createPager } from '../viewers/pager.js';
 import { parseKey, semitoneDiff } from '../music/chords.js';
 import { makeChordTransformer, keyName, shiftKey } from '../music/transpose.js';
-import { listTranspose, listKeyOf } from '../lists/key-pref.js';
+import { listTranspose, listKeyOf, listKeyFor, listWithKey } from '../lists/key-pref.js';
+import { saveList, flushOutbox, outboxFor } from '../lists/outbox-runner.js';
 import { createAutoScroller, SPEED_MIN, SPEED_MAX, durationSeconds } from '../features/autoscroll.js';
 import { createMetronome, beatsPerBar, parseBpm } from '../features/metronome.js';
 import { listenPedal } from '../features/pedal.js';
@@ -520,7 +521,9 @@ export function SongView({ section, id, query, backHref }) {
         : song.section === 'voces'
           ? semitoneDiff(0, offset)
           : 0;
-    const defaultTranspose = ctxKey ? listShift : 0;
+    // Sin tono en la lista: lo que se transporta igualmente (voces leídas por metales).
+    const baseShift = written && song.section === 'voces' ? semitoneDiff(0, offset) : 0;
+    let defaultTranspose = ctxKey ? listShift : 0;
     let transpose = ctxKey ? listTranspose(ctx, item, defaultTranspose) : (prefs.transpose ?? defaultTranspose);
     let capo = prefs.capo ?? fileCapo;
     const hasChords = doc.meta.hasChords;
@@ -539,7 +542,7 @@ export function SongView({ section, id, query, backHref }) {
 
       const sounding = written ? prettyKey(keyName(written, transpose + fileCapo, notation)) : '';
       keyValue.textContent = sounding || (transpose > 0 ? '+' : '') + transpose;
-      keyValue.disabled = transpose === defaultTranspose;
+      keyValue.disabled = leaderList() ? transpose === baseShift : transpose === defaultTranspose;
       keyValue.setAttribute('aria-label', `Tono ${sounding}. Toca para volver al original`);
 
       const meta = [];
@@ -558,15 +561,53 @@ export function SongView({ section, id, query, backHref }) {
         ].filter(Boolean),
       );
     };
-    const saveTranspose = () =>
-      ctxKey ? db.prefPatch(ctxKey, { transpose, listKey: listKeyOf(item) }) : db.prefPatch(song.key, { transpose });
+    // Líder con la canción abierta desde una lista: transportar cambia el tono de
+    // esa canción en esa lista para todos (no la canción original).
+    const leaderList = () => isLeader() && !!list && !!item && !!written;
+    let listKeyNow = listKeyOf(item);
+    let keyTimer = null;
+    const saveListKey = () => {
+      clearTimeout(keyTimer);
+      keyTimer = setTimeout(async () => {
+        const key = listKeyFor({ written, transpose, fileCapo, offset, baseShift, keyName });
+        if (key == null || key === listKeyNow) return;
+        const fresh = state.library.lists.find((l) => l.id === list.id) ?? list;
+        const next = listWithKey(fresh, index, item.name, key);
+        listKeyNow = key;
+        if (!next) return;
+        try {
+          const id = await saveList(next, list.id);
+          await flushOutbox();
+          const entry = outboxFor(id);
+          const what = `«${song.title}» en «${list.name}»: ${key ? prettyKey(keyName(parseKey(key), 0, state.settings.notation)) : 'tono original'}`;
+          if (!entry) toast(`${what}. Cambiado para todos.`);
+          else if (entry.status === 'conflict') toast(`${what}. Guardado en este dispositivo, pero hay un conflicto: revísalo en la lista.`, { timeout: 7000 });
+          else toast(`${what}. Se subirá para todos al recuperar la conexión.`, { timeout: 6000 });
+        } catch (e) {
+          console.error(e);
+          toast('No se pudo cambiar el tono de la lista: ' + (e.message || e));
+        }
+      }, 700);
+    };
+    const saveTranspose = () => {
+      if (!ctxKey) return db.prefPatch(song.key, { transpose });
+      if (leaderList()) {
+        // El tono nuevo pasa a ser el de la lista: también en este dispositivo.
+        defaultTranspose = transpose;
+        const key = listKeyFor({ written, transpose, fileCapo, offset, baseShift, keyName });
+        saveListKey();
+        return db.prefPatch(ctxKey, { transpose, listKey: key ?? listKeyOf(item) });
+      }
+      return db.prefPatch(ctxKey, { transpose, listKey: listKeyOf(item) });
+    };
     const setT = (d) => {
       transpose = Math.max(-11, Math.min(11, transpose + d));
       saveTranspose();
       draw();
     };
     keyValue.onclick = () => {
-      transpose = defaultTranspose;
+      // El líder vuelve al tono original de la canción (y la lista con él).
+      transpose = leaderList() ? baseShift : defaultTranspose;
       saveTranspose();
       draw();
     };
