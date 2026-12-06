@@ -571,6 +571,9 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
   3. **Pantalla completa al iniciar el desplazamiento automático.** Al pulsar el botón de desplazamiento
      automático en una canción, la app debe pasar sola a pantalla completa (`enterImmersive()` de
      `src/features/immersive.js`, desde el arranque del `createAutoScroller` en `src/views/song.js`).
+     Y al revés: cuando el desplazamiento automático llegue al final de la canción y se pare solo
+     (`atEnd()` → `stop()` en `src/features/autoscroll.js`), la app vuelve sola a la pantalla normal
+     (`exitImmersive()`). Hay que distinguir ese final de cuando el músico lo para a mano.
 - **Cómo se conecta un músico: hecho (30/11).** Orden: instalar la app → iniciar sesión con la cuenta
   propia → pegar el enlace del líder (*Ajustes → OneDrive → Pegar enlace*) → «Descargar todo» → revisar
   carpetas. Está en la guía PDF para los músicos y, en la app, el aviso tras iniciar sesión lo indica (#43).
