@@ -1,7 +1,7 @@
 # Cancionero Bethel
 
 Cancionero 
-| — | En modo líder, transportar una canción abierta desde una lista cambia su tono en esa lista para todos (no la canción original) | En revisión (6/12/2026) |digital (PWA) para el equipo de música: acordes en formato ChordPro,
+| — | En modo líder, transportar una canción abierta desde una lista cambia su tono en esa lista para todos (no la canción original) | Publicada (PR #49, 6/12/2026) |digital (PWA) para el equipo de música: acordes en formato ChordPro,
 partituras de batería y de metales (texto, PDF o imágenes) y listas por evento compartidas.
 Se instala como una app en iPhone, iPad y Android y funciona sin conexión.
 
@@ -551,7 +551,7 @@ está fusionado y publicado; no hay PR abiertos.
 | — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | Publicada (PR #41, 30/11/2026) |
 | — | Aviso claro tras iniciar sesión sin carpeta: «Falta conectar la carpeta de la iglesia: toca «Pegar enlace»…»; guía PDF para los músicos | Publicada (PR #43, 30/11/2026) |
 | — | Botón siempre visible para salir de pantalla completa (sobre todo en el iPad, donde no había forma evidente de volver) | Publicada (PR #46, 5/12/2026) |
-| — | El tono que cambia el líder en una lista llega a todos los dispositivos: búsqueda de cambios al volver a la app y cada 5 min; el ajuste de tono de cada dispositivo se descarta si cambia el tono de la lista | En revisión (6/12/2026) |
+| — | El tono que cambia el líder en una lista llega a todos los dispositivos: búsqueda de cambios al volver a la app y cada 5 min; el ajuste de tono de cada dispositivo se descarta si cambia el tono de la lista | Publicada (PR #48, 6/12/2026) |
 
 ### Dispositivos antiguos
 
@@ -562,6 +562,18 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
 
 ### Pendiente
 
+- **Cambios pedidos por Nathanael (5/12), para hacer más adelante:**
+  1. **Tono en la lista de Inicio.** En la tarjeta de la próxima lista (Inicio), cada canción debe mostrar
+     su tono a la derecha, igual que en la lista de *Canciones* (#40). Ahora solo sale si la lista tiene
+     un tono puesto para esa canción (`it.key` en `src/views/home.js`); si no, debe salir el de la
+     canción (`songKey`: `{key}` o primer acorde, con `{capo}`). Si la lista trae tono, manda el de la lista.
+  2. **Revisar la sección Batería.** Nathanael dará las indicaciones concretas más adelante.
+  3. **Pantalla completa al iniciar el desplazamiento automático.** Al pulsar el botón de desplazamiento
+     automático en una canción, la app debe pasar sola a pantalla completa (`enterImmersive()` de
+     `src/features/immersive.js`, desde el arranque del `createAutoScroller` en `src/views/song.js`).
+     Y al revés: cuando el desplazamiento automático llegue al final de la canción y se pare solo
+     (`atEnd()` → `stop()` en `src/features/autoscroll.js`), la app vuelve sola a la pantalla normal
+     (`exitImmersive()`). Hay que distinguir ese final de cuando el músico lo para a mano.
 - **Cómo se conecta un músico: hecho (30/11).** Orden: instalar la app → iniciar sesión con la cuenta
   propia → pegar el enlace del líder (*Ajustes → OneDrive → Pegar enlace*) → «Descargar todo» → revisar
   carpetas. Está en la guía PDF para los músicos y, en la app, el aviso tras iniciar sesión lo indica (#43).
