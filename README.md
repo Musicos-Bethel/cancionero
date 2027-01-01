@@ -342,8 +342,8 @@ Ahora:
   archivos se descargan de la dirección temporal que da OneDrive, sin enviar el token.
 - **Listas y PIN del modo líder:** en `Cancionero Bethel/` dentro de la carpeta del cancionero (ver
   «Dónde se escribe»), con control de versiones y conflictos como en la demostración. En el resto de la
-  carpeta la app solo escribe desde el modo líder: guardar con los editores y borrar canciones. Una
-  carpeta `Listas` suelta en la carpeta del cancionero no se usa.
+  carpeta la app solo escribe desde el modo líder: guardar con los editores, borrar canciones y gestionar
+  categorías (ver «Categorías»). Una carpeta `Listas` suelta en la carpeta del cancionero no se usa.
 - **Eliminar canciones** (modo líder, con OneDrive): en una canción, «Más» → «Eliminar canción». Pide
   confirmación, avisa si está en alguna lista próxima y la borra de OneDrive para todos (va a la papelera
   de OneDrive, que la guarda 30 días). Solo borra ese archivo: la batería o los metales de la misma
