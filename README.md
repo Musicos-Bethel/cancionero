@@ -1,7 +1,6 @@
 # Cancionero Bethel
 
-Cancionero 
-| — | En modo líder, transportar una canción abierta desde una lista cambia su tono en esa lista para todos (no la canción original) | Publicada (PR #49, 6/12/2026) |digital (PWA) para el equipo de música: acordes en formato ChordPro,
+Cancionero digital (PWA) para el equipo de música: acordes en formato ChordPro,
 partituras de batería y de metales (texto, PDF o imágenes) y listas por evento compartidas.
 Se instala como una app en iPhone, iPad y Android y funciona sin conexión.
 
@@ -253,12 +252,13 @@ compartida»), listas y PIN van **dentro de la carpeta del cancionero**, en la s
 - `Cancionero Bethel/Listas/<nombre>.lista`: las listas. La extensión `.lista` (`WRITE_TARGET.listExt`)
   es para que SongBook no las tome por canciones; dentro son el mismo texto de siempre.
 - `Cancionero Bethel/ajustes-lider.json`: el PIN.
+- `Cancionero Bethel/categorias.json`: el orden de las categorías y las que aún están vacías.
 
-La app usa rutas «lógicas» (`Listas/….txt`, `ajustes-lider.json`) y el origen de datos las traduce, así
+La app usa rutas «lógicas» (`Listas/….txt`, `ajustes-lider.json`, `categorias.json`) y el origen de datos las traduce, así
 que el editor no cambia. Antes estaban en `Aplicaciones/Cancionero Bethel/` de la cuenta de la iglesia:
 la primera vez que esa cuenta actualiza con permiso de escritura y la subcarpeta está vacía, se copian
-solas (sin borrar las antiguas). `songs: true` permite además crear, guardar y eliminar canciones desde
-el modo líder.
+solas (sin borrar las antiguas). `songs: true` permite además crear, guardar y eliminar canciones y
+gestionar las carpetas de categorías desde el modo líder.
 
 ### Estructura de carpetas configurable
 
@@ -342,8 +342,8 @@ Ahora:
   archivos se descargan de la dirección temporal que da OneDrive, sin enviar el token.
 - **Listas y PIN del modo líder:** en `Cancionero Bethel/` dentro de la carpeta del cancionero (ver
   «Dónde se escribe»), con control de versiones y conflictos como en la demostración. En el resto de la
-  carpeta la app solo escribe desde el modo líder: guardar con los editores y borrar canciones. Una
-  carpeta `Listas` suelta en la carpeta del cancionero no se usa.
+  carpeta la app solo escribe desde el modo líder: guardar con los editores, borrar canciones y gestionar
+  categorías (ver «Categorías»). Una carpeta `Listas` suelta en la carpeta del cancionero no se usa.
 - **Eliminar canciones** (modo líder, con OneDrive): en una canción, «Más» → «Eliminar canción». Pide
   confirmación, avisa si está en alguna lista próxima y la borra de OneDrive para todos (va a la papelera
   de OneDrive, que la guarda 30 días). Solo borra ese archivo: la batería o los metales de la misma
@@ -480,7 +480,7 @@ GitHub Pages. En cada PR el mismo flujo solo prueba y compila (comprobación `bu
 
 ## Estado y hoja de ruta
 
-**Situación (30/11/2026, noche):** la app está publicada en https://musicos-bethel.github.io/cancionero/
+**Situación (1/1/2027):** la app está publicada en https://musicos-bethel.github.io/cancionero/
 (al final de *Ajustes* se ve la versión con fecha, hora y commit). `main` está protegida y todo lo hecho
 está fusionado y publicado; no hay PR abiertos.
 
@@ -493,7 +493,10 @@ está fusionado y publicado; no hay PR abiertos.
   la cuenta de Microsoft propia, pegar el enlace del líder, activar «Descargar todo» y revisar las carpetas.
   Lección del 30/11: si un dispositivo tiene iniciada la sesión con la cuenta de la iglesia en vez de la
   propia, no ve los cambios de la carpeta compartida (p. ej. los enlaces para escuchar).
-- **Lo último publicado (30/11):** tono en la lista y posición tras editar o recargar (#40); Escuchar fuera
+- **Lo último publicado (1/1/2027):** gestión de categorías desde el modo líder (#50); falta probarla con la
+  OneDrive real. En diciembre: botón para salir de pantalla completa (#46) y el tono que cambia el líder en una
+  lista llega a todos, también con «−/+» desde la canción abierta (#48, #49).
+- **Publicado el 30/11:** tono en la lista y posición tras editar o recargar (#40); Escuchar fuera
   de la app y vuelta a la canción si el sistema la cierra (#41). Antes: icono B‑A‑C‑H (#34), categorías al
   añadir canciones (#35), versión en *Ajustes* (#37), plan B (#36), arreglo del inicio de sesión (#38),
   tablet a página entera (#30), zona táctil (#31), barra superior (#32).
@@ -556,8 +559,9 @@ está fusionado y publicado; no hay PR abiertos.
 | — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | Publicada (PR #41, 30/11/2026) |
 | — | Aviso claro tras iniciar sesión sin carpeta: «Falta conectar la carpeta de la iglesia: toca «Pegar enlace»…»; guía PDF para los músicos | Publicada (PR #43, 30/11/2026) |
 | — | Botón siempre visible para salir de pantalla completa (sobre todo en el iPad, donde no había forma evidente de volver) | Publicada (PR #46, 5/12/2026) |
-| — | Gestionar categorías en modo líder: ordenar, crear, cambiar el nombre, mover canciones y eliminar las vacías | En revisión (1/1/2027) |
 | — | El tono que cambia el líder en una lista llega a todos los dispositivos: búsqueda de cambios al volver a la app y cada 5 min; el ajuste de tono de cada dispositivo se descarta si cambia el tono de la lista | Publicada (PR #48, 6/12/2026) |
+| — | En modo líder, transportar una canción abierta desde una lista cambia su tono en esa lista para todos (no la canción original) | Publicada (PR #49, 6/12/2026) |
+| — | Gestionar categorías en modo líder: ordenar, crear, cambiar el nombre, mover canciones y eliminar las vacías | Publicada (PR #50, 1/1/2027) |
 
 ### Dispositivos antiguos
 
