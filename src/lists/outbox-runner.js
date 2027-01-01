@@ -5,6 +5,7 @@ import { uniqueListPath } from './files.js';
 import { ConflictError, OfflineError, LoginRequiredError, PermissionError } from '../sources/errors.js';
 import { WRITE_TARGET } from '../config.js';
 import { splitPath } from '../util/text.js';
+import { parseOrder, mergeOrder, serializeOrder } from '../library/category-order.js';
 
 /**
  * Guardar y borrar listas del modo líder.
@@ -101,11 +102,18 @@ async function doFlush() {
   for (const e of entries) {
     try {
       await upload(source, e);
-      await db.outboxDelete(e.key);
+      // Si mientras se subía se guardó otro cambio sobre el mismo, ese sigue pendiente.
+      const now = (await db.outboxAll()).find((x) => x.key === e.key);
+      if (!now || now.updatedAt === e.updatedAt) await db.outboxDelete(e.key);
       uploaded++;
     } catch (err) {
       // Sin conexión, sin sesión o sin permiso de escritura: queda pendiente para más tarde.
       if (err instanceof OfflineError || err instanceof LoginRequiredError || err instanceof PermissionError) break;
+      if (e.kind === 'categorias') {
+        // El orden no merece un aviso de conflicto: se vuelve a intentar en la próxima subida.
+        console.warn('orden de las categorías', err);
+        continue;
+      }
       if (err instanceof ConflictError) {
         const remotePath = err.reason === 'exists' ? e.path : e.origPath;
         let remote = null;
@@ -129,7 +137,44 @@ async function doFlush() {
   return { uploaded };
 }
 
+/** Sube el orden de las categorías, juntándolo con lo que haya cambiado otra persona. */
+async function uploadOrder(source, e) {
+  for (let attempt = 0; ; attempt++) {
+    const cur = await source.readText(e.path);
+    const text = serializeOrder(cur ? mergeOrder(e.base, e.names, parseOrder(cur.text)) : e.names);
+    if (cur?.text === text) return;
+    try {
+      await source.writeText(e.path, text, cur ? { ifMatch: cur.etag } : { ifNoneMatch: '*' });
+      return;
+    } catch (err) {
+      if (!(err instanceof ConflictError) || attempt >= 2) throw err;
+    }
+  }
+}
+
+/** Guarda el orden de las categorías (nombres, de la primera a la última). Sin conexión queda pendiente. */
+export async function saveCategoryOrder(names) {
+  const before = state.outbox.find((e) => e.kind === 'categorias');
+  await db.outboxPut({
+    key: 'categorias',
+    kind: 'categorias',
+    op: 'save',
+    path: WRITE_TARGET.orderFile,
+    origPath: null,
+    base: before?.base ?? state.library.categoryOrder,
+    names,
+    text: serializeOrder(names),
+    status: 'pending',
+    updatedAt: Date.now(),
+  });
+  await refresh();
+  // Si ya había una subida en marcha, esta entrada puede no haber entrado en ella.
+  await running;
+  await flushOutbox();
+}
+
 async function upload(source, e) {
+  if (e.kind === 'categorias') return uploadOrder(source, e);
   if (e.op === 'delete') {
     await source.remove(e.origPath, { ifMatch: e.baseEtag ?? undefined });
     return;

@@ -23,7 +23,8 @@ export function fakeDrive(files, { app = {}, shortcuts = {}, readonly = false, s
   let n = 0;
   const all = { ...Object.fromEntries(Object.entries(files).map(([p, t]) => ['root/' + p, t])), ...Object.fromEntries(Object.entries(app).map(([p, t]) => ['app/' + p, t])) };
   const etags = new Map(Object.keys(all).map((p) => [p, `"{E${++n}},1"`]));
-  const isDir = (p) => Object.keys(all).some((k) => k.startsWith(p + '/'));
+  const folders = new Set(); // carpetas creadas vacías
+  const isDir = (p) => folders.has(p) || Object.keys(all).some((k) => k.startsWith(p + '/'));
   const parent = { driveId: 'D1' };
   const meta = (p) => ({ id: idFor(p), name: p.split('/').pop(), folder: {}, parentReference: parent, shared: { owner: { user: { displayName: 'Iglesia' } } } });
   const childrenOf = (dir) => {
@@ -33,6 +34,10 @@ export function fakeDrive(files, { app = {}, shortcuts = {}, readonly = false, s
       const rest = p.slice(dir.length + 1).split('/');
       if (rest.length === 1) names.set(rest[0], { id: idFor(p), name: rest[0], file: {}, size: all[p].length, eTag: etags.get(p), parentReference: parent, '@microsoft.graph.downloadUrl': `https://dl.example/${encodeURIComponent(p)}` });
       else if (!names.has(rest[0])) names.set(rest[0], { ...meta(dir + '/' + rest[0]), folder: { childCount: 1 } });
+    }
+    for (const p of folders) {
+      const name = p.slice(dir.length + 1);
+      if (p.startsWith(dir + '/') && !name.includes('/') && !names.has(name)) names.set(name, meta(p));
     }
     if (dir === 'root') for (const name of Object.keys(shortcuts)) names.set(name, { id: 'S' + name, name, remoteItem: { ...meta('root/' + shortcuts[name]) } });
     return [...names.values()];
@@ -77,6 +82,37 @@ export function fakeDrive(files, { app = {}, shortcuts = {}, readonly = false, s
     // Acceso directo en la raíz: se ve como un elemento con remoteItem.
     const sc = /^root\/([^/]+)$/.exec(p);
     if (sc && shortcuts[sc[1]] && kind === undefined && (opts.method ?? 'GET') === 'GET') return json(200, childrenOf('root').find((i) => i.name === sc[1]));
+    if (opts.method === 'POST' && kind === '/children') {
+      if (readonly) return json(403, { error: { code: 'accessDenied' } });
+      const to = p + '/' + JSON.parse(opts.body).name;
+      if (isDir(to)) return json(409, { error: { code: 'nameAlreadyExists' } });
+      folders.add(to);
+      return json(201, meta(to));
+    }
+    if (opts.method === 'PATCH') {
+      if (readonly) return json(403, { error: { code: 'accessDenied' } });
+      if (!(p in all) && !isDir(p)) return json(404, {});
+      if (opts.headers['If-Match'] && opts.headers['If-Match'] !== etags.get(p)) return json(412, {});
+      const b = JSON.parse(opts.body);
+      const dir = b.parentReference ? paths.get(b.parentReference.id) : p.split('/').slice(0, -1).join('/');
+      const to = dir + '/' + (b.name ?? p.split('/').pop());
+      if (to !== p && (to in all || isDir(to))) return json(409, { error: { code: 'nameAlreadyExists' } });
+      const move = (from, dest) => {
+        const id = ids.get(from);
+        if (id) (ids.delete(from), ids.set(dest, id), paths.set(id, dest));
+      };
+      for (const k of Object.keys(all)) {
+        if (k !== p && !k.startsWith(p + '/')) continue;
+        const dest = to + k.slice(p.length);
+        all[dest] = all[k];
+        etags.set(dest, k === p ? `"{E${++n}},1"` : etags.get(k));
+        if (dest !== k) delete all[k];
+        move(k, dest);
+      }
+      if (folders.delete(p)) folders.add(to);
+      move(p, to);
+      return json(200, { id: idFor(to), eTag: etags.get(to) ?? 'carpeta' });
+    }
     if (kind === '/children' || (kind === 'children')) return isDir(p) ? json(200, { value: childrenOf(p) }) : json(404, { error: { code: 'itemNotFound' } });
     if (kind === 'item') return isDir(p) || p === 'root' ? json(200, meta(p)) : json(404, { error: { code: 'itemNotFound' } });
     if (opts.method === 'PUT') {
@@ -92,6 +128,7 @@ export function fakeDrive(files, { app = {}, shortcuts = {}, readonly = false, s
       if (readonly) return json(403, { error: { code: 'accessDenied' } });
       if (!(p in all) && isDir(p)) {
         for (const k of Object.keys(all)) if (k.startsWith(p + '/')) delete all[k];
+        folders.delete(p);
         return noContent;
       }
       if (!(p in all)) return json(404, {});
@@ -103,5 +140,5 @@ export function fakeDrive(files, { app = {}, shortcuts = {}, readonly = false, s
     if (!(p in all)) return json(404, { error: { code: 'itemNotFound' } });
     return json(200, { id: idFor(p), eTag: etags.get(p), '@microsoft.graph.downloadUrl': `https://dl.example/${encodeURIComponent(p)}` });
   }
-  return { fetchFn, calls, all, etags, idFor };
+  return { fetchFn, calls, all, etags, idFor, folders };
 }

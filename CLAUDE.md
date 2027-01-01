@@ -20,7 +20,9 @@ App publicada: https://musicos-bethel.github.io/cancionero/
 - Listas y PIN en `Cancionero Bethel/` dentro de la carpeta del cancionero (listas con extensión `.lista`,
   para que SongBook no las vea). En el resto de la carpeta la app solo escribe desde el modo líder: borrar
   con confirmación (`removeSong`) y guardar canciones y hojas de los editores (`writeSong`, decidido por
-  Nathanael el 26/11/2026: nuevas como `.pro` sin sobrescribir; editadas con If-Match). No escribas ni
+  Nathanael el 26/11/2026: nuevas como `.pro` sin sobrescribir; editadas con If-Match)
+  y gestionar categorías (decidido el 01/01/2027: crear y renombrar carpetas, mover canciones entre ellas y
+  borrar carpetas vacías; `src/library/category-actions.js`). No escribas ni
   borres nada más ahí sin que Nathanael lo pida.
 - Pruebas sin Microsoft: `tests/helpers/fake-drive.js` simula OneDrive (Graph y descargas).
 

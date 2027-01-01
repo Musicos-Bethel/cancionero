@@ -63,3 +63,11 @@ export class SharedFolderError extends Error {
     this.name = 'SharedFolderError';
   }
 }
+
+/** La carpeta de una categoría no se puede borrar: aún tiene algo dentro. */
+export class FolderNotEmptyError extends Error {
+  constructor(path = '') {
+    super(`La carpeta «${path.split('/').pop()}» todavía tiene archivos en OneDrive, así que no se ha borrado. Revísala allí.`);
+    this.name = 'FolderNotEmptyError';
+  }
+}

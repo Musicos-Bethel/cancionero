@@ -31,7 +31,7 @@ const META_KEYS = new Set([
  * Directivas de categorías/etiquetas. SongBook (LinkeSoft) usa {tag: …} (una o
  * varias por canción); se aceptan también variantes de otras apps.
  */
-const TAG_KEYS = new Set([
+export const TAG_KEYS = new Set([
   'tag', 'tags', 'category', 'categories', 'categoria', 'categorias', 'keywords', 'keyword',
   'x_tag', 'x_tags', 'x_category', 'x_categories', 'x_sbp_tags', 'x_spb_tag', 'x_sbp_tag',
 ]);

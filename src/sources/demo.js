@@ -1,7 +1,7 @@
 import manifest from 'virtual:demo-manifest';
 import { todayISO } from '../util/text.js';
 import * as db from '../db.js';
-import { ConflictError, OfflineError } from './errors.js';
+import { ConflictError, OfflineError, FolderNotEmptyError } from './errors.js';
 
 /**
  * Origen «Demostración»: la misma estructura que la carpeta de OneDrive, pero
@@ -28,6 +28,7 @@ const relDates = (text) =>
   text.replace(/@domingo([+-]\d+)?/g, (_m, off) => nextSunday(off ? parseInt(off, 10) : 0));
 
 const isListish = (path) => path.startsWith('Listas/') || path === 'ajustes-lider.json';
+const isText = (path) => /\.(pro|cho|chopro|chordpro|crd|txt|json)$/i.test(path);
 
 /** eTag de un archivo de la app (cambia cada semana en las listas por las fechas relativas). */
 const baseEtag = (f) => (isListish(f.path) ? `${f.etag}:${nextSunday()}` : f.etag);
@@ -76,6 +77,7 @@ export const demoSource = {
 
   async getBuffer(path) {
     const o = await db.demoRemoteGet(path);
+    if (o?.from) return fetchBase(o.from); // PDF o imagen cambiados de carpeta
     if (o && !o.deleted) return new TextEncoder().encode(o.text).buffer;
     return fetchBase(path);
   },
@@ -121,6 +123,44 @@ export const demoSource = {
   /** Solo para sustituir un .txt por su versión .pro al guardarlo desde el editor. */
   removeSong(path, opts) {
     return this.remove(path, opts);
+  },
+
+  /** Categorías (como en OneDrive). Aquí las carpetas vacías no existen: las recuerda categorias.json. */
+  canManageFolders: true,
+  async createFolder() {
+    requireOnline();
+  },
+  async renameFolder(path, name) {
+    requireOnline();
+    const to = [...path.split('/').slice(0, -1), name].join('/');
+    for (const f of (await this.list()).filter((x) => x.path.startsWith(path + '/'))) await this.relocate(f.path, to + f.path.slice(path.length));
+  },
+  async removeEmptyFolder(path) {
+    requireOnline();
+    if ((await this.list()).some((f) => f.path.startsWith(path + '/'))) throw new FolderNotEmptyError(path);
+  },
+  async moveSong(path, folder, { ifMatch } = {}) {
+    requireOnline();
+    const to = `${folder}/${path.split('/').pop()}`;
+    const cur = await current(path);
+    if (cur) {
+      if (ifMatch && cur.etag !== ifMatch) throw new ConflictError('changed', path);
+      return this.relocate(path, to);
+    }
+    const inside = (await this.list()).filter((x) => x.path.startsWith(path + '/')); // canción de varias imágenes
+    if (!inside.length) throw new ConflictError('deleted', path);
+    for (const f of inside) await this.relocate(f.path, to + f.path.slice(path.length));
+    return {};
+  },
+  async relocate(path, to) {
+    if (path === to) return {};
+    if (await current(to)) throw new ConflictError('exists', to);
+    const o = await db.demoRemoteGet(path);
+    const etag = newEtag();
+    const content = isText(path) ? { text: (await this.readText(path)).text } : { text: '', from: o?.from ?? path };
+    await db.demoRemotePut({ path: to, ...content, etag, deleted: false, at: Date.now() });
+    await db.demoRemotePut({ path, text: '', etag: newEtag(), deleted: true, at: Date.now() });
+    return { etag };
   },
 
   // ---- Solo demostración

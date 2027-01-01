@@ -1,6 +1,6 @@
 import { ONEDRIVE, WRITE_TARGET, DEFAULT_LAYOUT } from '../config.js';
 import { normalize } from '../util/text.js';
-import { ConflictError, OfflineError, FolderNotFoundError, PermissionError, SharedFolderError } from './errors.js';
+import { ConflictError, OfflineError, FolderNotFoundError, PermissionError, SharedFolderError, FolderNotEmptyError } from './errors.js';
 import { getAccessToken } from './onedrive-auth.js';
 
 /**
@@ -8,7 +8,9 @@ import { getAccessToken } from './onedrive-auth.js';
  * demostración, relativas a la carpeta del cancionero:
  *   Voces/…, Partituras batería/…, Metales/…   → canciones. Solo se escribe ahí desde el
  *       modo líder: crear/guardar con los editores (writeSong) y borrar (removeSong).
- *   Listas/….txt, ajustes-lider.json            → lo que escribe el modo líder. Se guarda
+ *   Además, el modo líder crea, renombra y borra (si están vacías) carpetas de
+ *       categorías y mueve canciones entre ellas (decidido por Nathanael el 01/01/2027).
+ *   Listas/….txt, ajustes-lider.json, categorias.json → lo que escribe el modo líder. Se guarda
  *       en la subcarpeta WRITE_TARGET.appDir de la carpeta del cancionero, y las
  *       listas con la extensión WRITE_TARGET.listExt (SongBook no las ve como canciones).
  *
@@ -40,7 +42,7 @@ export function createOneDriveSource({
   /** ¿Es una ruta lógica del modo líder (Listas/…, ajustes-lider.json)? */
   const isWritePath = (path) => {
     const first = normalize(path.split('/')[0]);
-    return first === normalize(target.listsFolder) || (normalize(path) === normalize(target.leaderFile) && !path.includes('/'));
+    return first === normalize(target.listsFolder) || (!path.includes('/') && [target.leaderFile, target.orderFile].some((f) => f && normalize(f) === normalize(path)));
   };
   const isListPath = (path) => normalize(path.split('/')[0]) === normalize(target.listsFolder);
 
@@ -261,6 +263,58 @@ export function createOneDriveSource({
     return out;
   }
 
+  /** Carpeta de categoría que la app puede tocar: nunca la raíz, las listas ni la carpeta de la app. */
+  function checkFolder(path) {
+    const first = normalize(String(path ?? '').split('/')[0]);
+    if (!target.songs || !first || first === normalize(target.appDir ?? '') || isWritePath(path)) throw new Error(`La app no puede cambiar la carpeta «${path}».`);
+  }
+
+  /** Error de una respuesta de escritura (null si fue bien). */
+  async function writeError(res, path) {
+    if (res.ok) return null;
+    if (res.status === 412) return new ConflictError('changed', path);
+    if (res.status === 409) return new ConflictError('exists', path);
+    if (res.status === 404) return new ConflictError('deleted', path);
+    if (res.status === 403 || res.status === 401) return new PermissionError();
+    return graphError(res);
+  }
+
+  /** Cambia el nombre o la carpeta de un elemento. Devuelve su eTag nuevo. */
+  async function patch(path, body, ifMatch) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (ifMatch) headers['If-Match'] = ifMatch;
+    const res = await api(await itemUrl(path), { method: 'PATCH', headers, body: JSON.stringify(body) });
+    const err = await writeError(res, path);
+    if (err) throw err;
+    downloads.clear();
+    return { etag: (await res.json()).eTag };
+  }
+
+  /** Id. de una carpeta; la crea (y las que la contienen) si no existe. */
+  async function ensureFolder(path) {
+    const r = await resolveRoot();
+    const parts = path.split('/').filter(Boolean);
+    if (!parts.length) return r.itemId;
+    const find = async () => {
+      const res = await api(`${await itemUrl(path)}?select=id`);
+      if (res.status === 404) return null;
+      if (!res.ok) throw await graphError(res);
+      return (await res.json()).id;
+    };
+    const found = await find();
+    if (found) return found;
+    const parentId = await ensureFolder(parts.slice(0, -1).join('/'));
+    const res = await api(`${itemBase(r.driveId, parentId)}/children`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: parts.at(-1), folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }),
+    });
+    if (res.status === 409) return find(); // la acaba de crear otra persona
+    const err = await writeError(res, path);
+    if (err) throw err;
+    return (await res.json()).id;
+  }
+
   const SONG_TEXT = /\.(pro|cho|chopro|chordpro|crd)$/i;
 
   return {
@@ -341,6 +395,39 @@ export function createOneDriveSource({
     async removeSong(path, { ifMatch } = {}) {
       if (!target.songs || isWritePath(path) || !path || normalize(path.split('/')[0]) === normalize(target.appDir)) throw new Error(`La app no puede borrar «${path}».`);
       return del(path, ifMatch);
+    },
+
+    /** ¿Se pueden crear, renombrar y borrar categorías, y mover canciones entre ellas? */
+    canManageFolders: !!target.songs,
+
+    /** Crea la carpeta de una categoría (si ya existe, no hace nada). */
+    async createFolder(path) {
+      checkFolder(path);
+      await ensureFolder(path);
+    },
+
+    /** Cambia el nombre de la carpeta de una categoría (sus canciones van con ella). */
+    async renameFolder(path, name) {
+      checkFolder(path);
+      await patch(path, { name });
+    },
+
+    /** Borra la carpeta de una categoría, solo si está vacía de verdad en OneDrive. */
+    async removeEmptyFolder(path) {
+      checkFolder(path);
+      const r = await resolveRoot();
+      const res = await api(`${await itemUrl(path)}?select=id`);
+      if (res.status === 404) return;
+      if (!res.ok) throw await graphError(res);
+      if ((await children(`${itemBase(r.driveId, (await res.json()).id)}/children`)).length) throw new FolderNotEmptyError(path);
+      await del(path);
+    },
+
+    /** Mueve una canción (archivo, o carpeta si es de varias imágenes) a la carpeta de otra categoría. */
+    async moveSong(path, folder, { ifMatch } = {}) {
+      checkFolder(path);
+      checkFolder(folder);
+      return patch(path, { parentReference: { id: await ensureFolder(folder) } }, ifMatch);
     },
 
     /** Carpetas de la raíz de OneDrive (para elegir la del cancionero en Ajustes). */

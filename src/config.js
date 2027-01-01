@@ -45,6 +45,8 @@ export const WRITE_TARGET = {
   songs: true,
   listsFolder: 'Listas',
   leaderFile: 'ajustes-lider.json',
+  // Orden de las categorías (01/01/2027; ver library/category-order.js).
+  orderFile: 'categorias.json',
 };
 
 /**

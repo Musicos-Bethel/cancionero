@@ -46,6 +46,27 @@ export async function deleteFiles(paths) {
   ]);
 }
 
+/**
+ * Cambia la ruta de archivos ya descargados (al renombrar una carpeta o mover
+ * una canción), con su contenido, para no tener que descargarlos otra vez.
+ * moves: [{ from, record }] con el registro nuevo (record.path = ruta nueva).
+ */
+export async function moveFiles(moves) {
+  const db = await openDb();
+  const tx = db.transaction(['files', 'blobs'], 'readwrite');
+  const [files, blobs] = [tx.objectStore('files'), tx.objectStore('blobs')];
+  for (const { from, record } of moves) {
+    const blob = await blobs.get(from);
+    await files.delete(from);
+    await files.put(record);
+    if (blob) {
+      await blobs.delete(from);
+      await blobs.put(blob, record.path);
+    }
+  }
+  await tx.done;
+}
+
 export async function getBlob(path) {
   return (await openDb()).get('blobs', path);
 }
