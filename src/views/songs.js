@@ -5,6 +5,7 @@ import { searchSongs, categoriesOf, SECTION_LABEL, SECTIONS, ALL } from '../libr
 import { link, songRow, emptyState, pageHeader, displayKey, sectionSwitch } from '../ui/components.js';
 import { plural } from '../ui/format.js';
 import { isLeader } from '../leader/leader.js';
+import { canManageCategories } from '../library/category-actions.js';
 
 // Última categoría elegida en cada sección (mientras la app está abierta).
 const lastCategory = Object.fromEntries(SECTIONS.map((s) => [s, ALL]));
@@ -112,13 +113,16 @@ export function SongsView({ query }) {
 
   el.append(
     pageHeader('Canciones', null, sectionSwitch()),
-    isLeader() && (section === 'voces' || section === 'bateria')
+    isLeader()
       ? h(
-          'div.leader-tools',
+          'div.leader-tools.songs-tools',
           h('span.leader-tag', icon('unlock', { size: 16 }), 'Modo líder'),
+          canManageCategories() ? h('a.btn.small.tinted', { href: link('/canciones/categorias') }, icon('tag', { size: 16 }), 'Categorías') : null,
           section === 'voces'
             ? h('a.btn.small.primary', { href: link('/editor/nueva') }, icon('plus', { size: 16 }), 'Nueva canción')
-            : h('a.btn.small.primary', { href: link('/editor/bateria-nueva') }, icon('plus', { size: 16 }), 'Nueva hoja de batería'),
+            : section === 'bateria'
+              ? h('a.btn.small.primary', { href: link('/editor/bateria-nueva') }, icon('plus', { size: 16 }), 'Nueva hoja de batería')
+              : null,
         )
       : '',
     h('label.search', icon('search', { size: 18 }), input),

@@ -87,7 +87,12 @@ No están fijas en el código: se generan a partir de los archivos.
 
 - **Etiquetas de SongBook:** `{tag: Himnos}`. Puede haber varias directivas `{tag}`, y una canción puede estar en varias categorías. También se entienden `{category}`, `{categories}`, `{keywords}`, `{x_tag}` y `{x_sbp_tags}`, con valores separados por comas o punto y coma.
 - **Subcarpetas**, como organiza SongBook las suyas: `Voces/Navidad/Noche de paz.cho`.
-- **«Todas» y «Sin categoría»** se añaden solas. Orden: «Todas», las categorías por orden alfabético, las de canciones que no se usan («No Usadas», «Sin usar»…) y al final «Sin categoría».
+- **«Todas» y «Sin categoría»** se añaden solas. Orden: «Todas», las categorías en el orden que elija el líder y al final «Sin categoría». Si el líder no lo ha cambiado: alfabético, con las de canciones que no se usan («No Usadas», «Sin usar»…) detrás.
+- **Gestionarlas (modo líder):** *Canciones → Categorías*. Se ordenan arrastrando (vale sin conexión; se sube después), se crean, se les cambia el nombre, se les añaden canciones y se eliminan si están vacías.
+  - Son **carpetas de verdad** en OneDrive, para que SongBook vea lo mismo. Al cambiar el nombre se renombran sus carpetas (voces, batería y metales) y se corrige la etiqueta en las canciones que la lleven.
+  - Añadir una canción la **mueve**: sale de la categoría de su carpeta (o de su primera etiqueta, si está suelta). Las demás etiquetas se respetan; para tenerla en varias, se añaden en «Editar canción».
+  - El orden se guarda en `Cancionero Bethel/categorias.json`, que también recuerda las categorías aún vacías (los músicos no las ven).
+  - Nunca se sobrescribe otra canción ni se borra una carpeta con algo dentro. Código: `src/library/categories.js`, `category-order.js` y `category-actions.js`; pantallas en `src/views/categories.js`.
 - **Batería y metales:** heredan las categorías de su canción de voces, porque un PDF no puede llevar etiquetas.
 
 ### Emparejar voces, batería y metales
@@ -551,6 +556,7 @@ está fusionado y publicado; no hay PR abiertos.
 | — | Escuchar abre el enlace fuera de la app; al volver tras un cierre del sistema, la app sigue en la canción | Publicada (PR #41, 30/11/2026) |
 | — | Aviso claro tras iniciar sesión sin carpeta: «Falta conectar la carpeta de la iglesia: toca «Pegar enlace»…»; guía PDF para los músicos | Publicada (PR #43, 30/11/2026) |
 | — | Botón siempre visible para salir de pantalla completa (sobre todo en el iPad, donde no había forma evidente de volver) | Publicada (PR #46, 5/12/2026) |
+| — | Gestionar categorías en modo líder: ordenar, crear, cambiar el nombre, mover canciones y eliminar las vacías | En revisión (1/1/2027) |
 | — | El tono que cambia el líder en una lista llega a todos los dispositivos: búsqueda de cambios al volver a la app y cada 5 min; el ajuste de tono de cada dispositivo se descarta si cambia el tono de la lista | Publicada (PR #48, 6/12/2026) |
 
 ### Dispositivos antiguos
@@ -562,6 +568,8 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
 
 ### Pendiente
 
+- **Probar las categorías con la OneDrive real:** crear una de prueba, mover una canción con letra inventada,
+  cambiar el nombre, ordenar y eliminarla; comprobar que SongBook sigue abriendo la canción movida.
 - **Cambios pedidos por Nathanael (5/12), para hacer más adelante:**
   1. **Tono en la lista de Inicio.** En la tarjeta de la próxima lista (Inicio), cada canción debe mostrar
      su tono a la derecha, igual que en la lista de *Canciones* (#40). Ahora solo sale si la lista tiene
@@ -602,8 +610,7 @@ pdf.js 6 usa funciones que Safari 16–17.3 no trae (`Promise.withResolvers`, `R
   compases por ritmo).
 - Decidir si OneDrive pasa a ser el origen por defecto (ahora lo es la demostración).
 - Pendiente de decidir o confirmar con el líder: el PIN y quién lo tiene, la hora del culto del domingo
-  (ahora 11:00), qué saxofón se usa (alto en Mi♭ o tenor en Si♭), el orden de las categorías (ahora
-  alfabético, con «No usadas» y «Sin categoría» al final) y si se añade una licencia o nota de titularidad.
+  (ahora 11:00), qué saxofón se usa (alto en Mi♭ o tenor en Si♭), y si se añade una licencia o nota de titularidad.
 
 ## Migración a la organización de la iglesia (hecha el 23/11/2026)
 

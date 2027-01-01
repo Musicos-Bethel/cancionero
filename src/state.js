@@ -51,6 +51,8 @@ export const state = {
   library: emptyLib,
   files: [],
   outbox: [],
+  /** Cambiando carpetas en OneDrive (categorías): no se sincroniza hasta acabar. */
+  busy: false,
   sync: { running: false, progress: null, last: null, error: null, needsLogin: false, folders: null },
   online: typeof navigator !== 'undefined' ? navigator.onLine : true,
   installPrompt: null,
@@ -117,7 +119,7 @@ export function setOnline(v) {
 
 /** Sincroniza con el origen configurado y prepara los PDF/imágenes necesarios. */
 export async function runSync({ quiet = false } = {}) {
-  if (state.sync.running) return null;
+  if (state.sync.running || state.busy) return null;
   if (!navigator.onLine) {
     state.sync.error = 'Sin conexión: se muestra la última versión guardada.';
     emit('sync');

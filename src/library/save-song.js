@@ -1,6 +1,9 @@
 import { state, currentSource, reloadLibrary } from '../state.js';
 import * as db from '../db.js';
 import { classifyPath } from './library.js';
+import { allCategories } from './categories.js';
+import { sortCategories, uniqueNames } from './category-order.js';
+import { normalize } from '../util/text.js';
 import { songMeta } from '../chordpro/song-doc.js';
 import * as paths from './song-paths.js';
 
@@ -24,7 +27,13 @@ export const libraryLabel = () => (state.settings.source === 'onedrive' ? 'OneDr
 const layoutNow = () => currentSource().layout?.() ?? null;
 
 export const sectionFolder = (section) => paths.sectionFolder(section, layoutNow());
-export const songFolders = (section) => paths.songFolders(section, state.files, layoutNow());
+/** Carpetas de la sección, en el orden de las categorías. En voces, también las categorías aún vacías. */
+export const songFolders = (section) => {
+  const order = state.library.categoryOrder;
+  const names = paths.songFolders(section, state.files, layoutNow());
+  const empty = section === 'voces' ? allCategories(state.library).filter((c) => !c.count && !c.others).map((c) => c.label) : [];
+  return sortCategories(uniqueNames([...names, ...empty]).map((label) => ({ id: normalize(label), label })), order).map((c) => c.label);
+};
 export const newSongPath = (section, folder, name) => paths.newSongPath(section, folder, name, layoutNow());
 export const withoutFolderTags = (tags, path) => paths.withoutFolderTags(tags, path, layoutNow());
 export const { editPaths, suggestFolder } = paths;

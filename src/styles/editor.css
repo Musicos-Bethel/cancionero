@@ -512,3 +512,15 @@ button.dg-cell:focus-visible { outline: 2px solid var(--gold); outline-offset: -
 .save-info strong { color: var(--text); font-weight: 600; }
 .save-info .path { overflow-wrap: anywhere; }
 .upload-btn { margin-top: 12px; }
+
+/* ===== Categorías (modo líder) ===== */
+.cat-list .edit-item { padding-right: 16px; }
+.cat-list .edit-item + .edit-item::before { left: 48px; }
+.cat-list .edit-main { color: inherit; text-decoration: none; justify-content: center; }
+.cat-list .chev { flex: none; color: var(--text-2); }
+.cat-note { margin: 12px 4px 0; }
+.cat-actions { flex-wrap: wrap; }
+.pick-row:disabled { cursor: default; color: inherit; opacity: 0.6; }
+.dialog-text { white-space: pre-line; }
+/* En el móvil, los dos botones juntos debajo de «Modo líder». */
+@media (max-width: 520px) { .songs-tools .leader-tag { flex: 1 0 100%; } .songs-tools .btn { flex: 1 1 auto; } }

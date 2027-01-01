@@ -1,6 +1,7 @@
 import { normalize, splitPath, compareEs, todayISO } from '../util/text.js';
 import { parseList } from '../lists/format.js';
 import { buildLinkMap, cleanLink } from '../links/links.js';
+import { ORDER_FILE, parseOrder, sortCategories } from './category-order.js';
 
 /**
  * Construye la biblioteca a partir de los archivos guardados (sin el contenido
@@ -83,7 +84,7 @@ export function classifyPath(path, layout = null) {
   if (base.startsWith('.') || base.startsWith('~') || !parts.length) return null;
   // Archivos de acordes de SongBook (Guitar.chords.txt…): no son canciones.
   if (/\.chords$/i.test(base)) return null;
-  if (parts.length === 1 && normalize(parts[0]) === normalize(LEADER_FILE)) {
+  if (parts.length === 1 && [LEADER_FILE, ORDER_FILE].some((f) => normalize(f) === normalize(parts[0]))) {
     return { section: 'config', ext, kind: 'config', depth: 0 };
   }
 
@@ -175,6 +176,8 @@ export function buildLibrary(files, { today = todayISO() } = {}) {
     lists: [],
     duplicates: [],
     linkMap: new Map(),
+    /** Orden de las categorías que eligió el líder (nombres; [] = alfabético). */
+    categoryOrder: parseOrder(files.find((f) => f.section === 'config' && f.path === ORDER_FILE)?.text),
   };
 
   // Agrupa por carpeta para detectar canciones hechas de varias imágenes.
@@ -321,16 +324,14 @@ export function resolveItem(lib, item, section) {
   return { song: voces, fallback: !!voces };
 }
 
-/** Categorías de canciones que no se usan («No usadas», «Sin usar»…). */
-const isUnused = (id) => /^(no usad|sin usar|no se usan|descartad)/.test(id);
-
 export const ALL = '__todas__';
 export const NONE = '__sin__';
 
 /**
  * Categorías de una sección con su número de canciones:
- * [{ id, label, count }]: «Todas», las categorías por orden alfabético, las de
- * canciones que no se usan y, al final, «Sin categoría».
+ * [{ id, label, count }]: «Todas», las categorías en el orden que eligió el
+ * líder (si no lo ha hecho: alfabético, con las que no se usan detrás) y, al
+ * final, «Sin categoría». Las que aún no tienen canciones salen con count 0.
  */
 export function categoriesOf(lib, section) {
   const songs = lib.songs[section];
@@ -345,9 +346,11 @@ export function categoriesOf(lib, section) {
       else counts.set(k, { id: k, label: c, count: 1 });
     }
   }
-  // Primero las categorías en uso (Alabanzas, Himnos…); «No usadas» y
-  // «Sin categoría» van al final.
-  const list = [...counts.values()].sort((a, b) => isUnused(a.id) - isUnused(b.id) || compareEs(a.label, b.label));
+  for (const name of lib.categoryOrder) {
+    const k = normalize(name);
+    if (!counts.has(k)) counts.set(k, { id: k, label: name, count: 0 });
+  }
+  const list = sortCategories([...counts.values()], lib.categoryOrder);
   return [{ id: ALL, label: 'Todas', count: songs.length }, ...list, { id: NONE, label: 'Sin categoría', count: none }];
 }
 

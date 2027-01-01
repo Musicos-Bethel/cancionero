@@ -1,6 +1,9 @@
 /**
  * Cambios del modo líder pendientes de subir («bandeja de salida»).
  *
+ * El orden de las categorías también pasa por aquí: { kind: 'categorias', key,
+ * op: 'save', path, base, names, text, … } (ver library/category-actions.js).
+ *
  * Entrada: { key, op: 'save'|'delete', path, origPath, baseEtag, text,
  *            status: 'pending'|'conflict'|'error', conflict?, error?, updatedAt }
  *  - path:     dónde quedará la lista (save)
@@ -17,7 +20,9 @@ export function applyOutbox(files, entries) {
   const sorted = [...entries].sort((a, b) => (a.updatedAt ?? 0) - (b.updatedAt ?? 0));
   for (const e of sorted) {
     if (e.origPath) byPath.delete(e.origPath);
-    if (e.op === 'save') {
+    if (e.kind === 'categorias') {
+      byPath.set(e.path, { ...byPath.get(e.path), path: e.path, origin: 'remote', section: 'config', kind: 'config', ext: 'json', text: e.text });
+    } else if (e.op === 'save') {
       byPath.set(e.path, {
         path: e.path,
         origin: 'remote',

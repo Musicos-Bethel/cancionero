@@ -16,6 +16,7 @@ import { setupInstall } from './features/install.js';
 import { exitImmersive } from './features/immersive.js';
 import { HomeView } from './views/home.js';
 import { SongsView } from './views/songs.js';
+import { CategoriesView, CategoryView } from './views/categories.js';
 import { ListsView, ListDetailView } from './views/lists.js';
 import { SongView } from './views/song.js';
 import { SettingsView } from './views/settings.js';
@@ -212,6 +213,7 @@ function route() {
 
   let view;
   if (!parts.length) view = HomeView();
+  else if (parts[0] === 'canciones' && parts[1] === 'categorias') view = parts[2] ? CategoryView({ id: parts[2] }) : CategoriesView();
   else if (parts[0] === 'canciones') view = SongsView({ query });
   else if (parts[0] === 'listas' && parts[1] === 'nueva') view = ListEditorView({ mode: 'new', query });
   else if (parts[0] === 'listas' && parts[1] === 'editar') view = ListEditorView({ mode: 'edit', id: parts.slice(2).join('/'), query });
